@@ -21,24 +21,18 @@ class SettingsScreen extends StatefulWidget {
 
 class _SettingsScreenState extends State<SettingsScreen> {
   // Obsidian Slate Dark Palette
-  static const Color _neuBg = AppColors.surfaceCard;
-  static const Color _neuInputBg = AppColors.surfaceSubtle;
+  static const Color _neuBg = Color(0xFF151C25);
+  static const Color _neuInputBg = Color(0xFF1F2D3D);
   static const Color _neuDarkShadow = AppColors.borderDark;
-  static const Color _neuLightShadow = AppColors.borderDark;
-  static const Color _neuCobalt = AppColors.primaryBlue;
+  static const Color _neuLightShadow = Color(0x14FFFFFF);
+  static const Color _neuCobalt = Color(0xFF38BDF8);
   static const Color _neuCobaltDark = AppColors.primaryBlueDark;
-  static const Color _neuYellow = AppColors.gold;
+  static const Color _neuYellow = Color(0xFFA3E635);
   static const Color _neuTextDark = AppColors.textPrimary;
   static const Color _neuTextMuted = AppColors.textMuted;
 
   static List<BoxShadow> neuExtrudedShadows({double distance = 4, double blur = 10}) {
-    return const [
-      BoxShadow(
-        color: Color(0x33000000),
-        offset: Offset(0, 2),
-        blurRadius: 8,
-      ),
-    ];
+    return const [];
   }
 
   static List<BoxShadow> neuRecessedShadows() => const [];
@@ -1722,8 +1716,18 @@ class _SettingsScreenState extends State<SettingsScreen> {
           slivers: [
             // ── 1. Top App Bar ──
             SliverToBoxAdapter(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(18, 10, 18, 6),
+              child: Container(
+                padding: const EdgeInsets.fromLTRB(18, 12, 18, 10),
+                decoration: const BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [
+                      Color(0xFF162738),
+                      AppColors.bgDark,
+                    ],
+                  ),
+                ),
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
@@ -1741,15 +1745,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             width: 40,
                             height: 40,
                             decoration: BoxDecoration(
-                              color: _neuBg,
+                              color: const Color(0xFF1F2D3D),
                               shape: BoxShape.circle,
-                              border: Border.all(color: AppColors.borderDark, width: 1.5),
-                              boxShadow: neuExtrudedShadows(distance: 2.5, blur: 6),
+                              border: Border.all(color: const Color(0xFF2B3B4E), width: 1),
                             ),
                             child: const Icon(
                               Icons.arrow_back_ios_new_rounded,
-                              color: _neuCobalt,
-                              size: 17,
+                              color: Color(0xFFD1DCE5),
+                              size: 16,
                             ),
                           ),
                         ),
@@ -1827,7 +1830,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
             SliverToBoxAdapter(
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(22, 16, 22, 8),
-                child: _buildSectionHeader('🛰️ ការវាស់ដី & GPS (Measurement & GNSS)'),
+                child: Row(
+                  children: [
+                    const Icon(Icons.satellite_alt_rounded, color: _neuCobalt, size: 15),
+                    const SizedBox(width: 6),
+                    _buildSectionHeader('ការវាស់ដី & GPS (Measurement & GNSS)'),
+                  ],
+                ),
               ),
             ),
             SliverToBoxAdapter(
@@ -1908,7 +1917,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
             SliverToBoxAdapter(
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(22, 18, 22, 8),
-                child: _buildSectionHeader('⚙️ បទពិសោធន៍ប្រើប្រាស់ (Preferences)'),
+                child: Row(
+                  children: [
+                    const Icon(Icons.tune_rounded, color: _neuCobalt, size: 15),
+                    const SizedBox(width: 6),
+                    _buildSectionHeader('បទពិសោធន៍ប្រើប្រាស់ (Preferences)'),
+                  ],
+                ),
               ),
             ),
             SliverToBoxAdapter(
@@ -1999,11 +2014,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ),
             ),
 
-            // ── 6. Group: Backup, Cloud Sync & Data Tools (New Feature!) ──
+            // ── 6. Group: Backup, Cloud Sync & Data Tools ──
             SliverToBoxAdapter(
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(22, 18, 22, 8),
-                child: _buildSectionHeader('☁️ ការបម្រុងទុក & ឧបករណ៍ទិន្នន័យ (Data & Sync)'),
+                child: Row(
+                  children: [
+                    const Icon(Icons.cloud_done_outlined, color: _neuCobalt, size: 15),
+                    const SizedBox(width: 6),
+                    _buildSectionHeader('ការបម្រុងទុក & ឧបករណ៍ទិន្នន័យ (Data & Sync)'),
+                  ],
+                ),
               ),
             ),
             SliverToBoxAdapter(
@@ -2143,7 +2164,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
             SliverToBoxAdapter(
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(22, 18, 22, 8),
-                child: _buildSectionHeader('💬 ជំនួយ & ការគាំទ្រ (Help & Support)'),
+                child: Row(
+                  children: [
+                    const Icon(Icons.support_agent_rounded, color: _neuCobalt, size: 15),
+                    const SizedBox(width: 6),
+                    _buildSectionHeader('ជំនួយ & ការគាំទ្រ (Help & Support)'),
+                  ],
+                ),
               ),
             ),
             SliverToBoxAdapter(
@@ -2185,25 +2212,18 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     children: [
                       // 3D Neumorphic Squircle App Icon
                       Container(
-                        width: 64,
-                        height: 64,
-                        padding: const EdgeInsets.all(3),
+                        width: 56,
+                        height: 56,
                         decoration: BoxDecoration(
-                          color: _neuBg,
-                          borderRadius: BorderRadius.circular(18),
-                          border: Border.all(color: AppColors.borderDark, width: 1.5),
-                          boxShadow: neuExtrudedShadows(distance: 3, blur: 8),
+                          color: const Color(0xFF1F2D3D),
+                          borderRadius: BorderRadius.circular(16),
+                          border: Border.all(color: const Color(0xFF38BDF8).withOpacity(0.45), width: 1.2),
                         ),
-                        child: ClipRRect(
-                          borderRadius: BorderRadius.circular(15),
-                          child: Image.asset(
-                            'assets/icon/app_logo.png',
-                            fit: BoxFit.cover,
-                            errorBuilder: (_, __, ___) => Icon(
-                              Icons.terrain_rounded,
-                              color: _neuCobalt,
-                              size: 32,
-                            ),
+                        child: const Center(
+                          child: Icon(
+                            Icons.explore_rounded,
+                            color: Color(0xFF38BDF8),
+                            size: 28,
                           ),
                         ),
                       ),
@@ -2254,19 +2274,19 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                     borderRadius: BorderRadius.circular(6),
                                   ),
                                   child: const Text(
-                                    '🇰🇭 កម្ពុជា',
+                                    'កម្ពុជា',
                                     style: TextStyle(color: _neuCobalt, fontSize: 9.5, fontWeight: FontWeight.w800),
                                   ),
                                 ),
                                 Container(
                                   padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                                   decoration: BoxDecoration(
-                                    color: const Color(0xFF10B981).withOpacity(0.12),
+                                    color: const Color(0xFF10B981).withOpacity(0.15),
                                     borderRadius: BorderRadius.circular(6),
                                   ),
                                   child: const Text(
-                                    '🛰️ RTK & GNSS',
-                                    style: TextStyle(color: Color(0xFF047857), fontSize: 9.5, fontWeight: FontWeight.w800),
+                                    'RTK & GNSS',
+                                    style: TextStyle(color: Color(0xFFA3E635), fontSize: 9.5, fontWeight: FontWeight.w800),
                                   ),
                                 ),
                               ],
@@ -2334,14 +2354,20 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       gradient: LinearGradient(colors: currentColor),
                     ),
                     child: Center(
-                      child: Text(
-                        avatarDisplay,
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontSize: _userAvatarEmoji == 'N' ? 24 : 26,
-                          fontWeight: FontWeight.w900,
-                        ),
-                      ),
+                      child: _userAvatarEmoji == 'N'
+                          ? Text(
+                              avatarDisplay,
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 24,
+                                fontWeight: FontWeight.w900,
+                              ),
+                            )
+                          : const Icon(
+                              Icons.explore_rounded,
+                              color: Colors.white,
+                              size: 28,
+                            ),
                     ),
                   ),
                 ),
@@ -2384,29 +2410,23 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       ),
                       const SizedBox(width: 6),
                       Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2.5),
                         decoration: BoxDecoration(
-                          color: _neuYellow,
+                          color: const Color(0xFF1F2D3D),
                           borderRadius: BorderRadius.circular(8),
-                          boxShadow: const [
-                            BoxShadow(
-                              color: Color(0x66F7B731),
-                              blurRadius: 6,
-                              offset: Offset(0, 2),
-                            ),
-                          ],
+                          border: Border.all(color: const Color(0xFFA3E635).withOpacity(0.55), width: 1),
                         ),
                         child: const Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Icon(Icons.star_rounded, size: 10, color: _neuTextDark),
-                            SizedBox(width: 2),
+                            Icon(Icons.verified_rounded, size: 10, color: Color(0xFFA3E635)),
+                            SizedBox(width: 3),
                             Text(
                               'PRO',
                               style: TextStyle(
-                                color: _neuTextDark,
+                                color: Color(0xFFA3E635),
                                 fontSize: 9.5,
-                                fontWeight: FontWeight.w900,
+                                fontWeight: FontWeight.w800,
                                 letterSpacing: 0.5,
                               ),
                             ),
@@ -2438,7 +2458,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   ),
                   const SizedBox(height: 2),
                   Text(
-                    '🏷️ ID: $_userLicenseId • 📞 $_userPhone',
+                    'ID: $_userLicenseId  •  $_userPhone',
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       color: _neuTextMuted.withOpacity(0.85),

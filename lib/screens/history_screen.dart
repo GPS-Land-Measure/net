@@ -30,7 +30,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
   static const Color _neuCobaltDark = AppColors.primaryBlueDark;
   static const Color _neuTextDark = AppColors.textPrimary;
   static const Color _neuTextMuted = AppColors.textMuted;
-  static const Color _neuGreen = AppColors.emerald;
+  static const Color _neuGreen = Color(0xFFA3E635);
 
   static List<BoxShadow> neuExtrudedShadows({double distance = 4, double blur = 10}) {
     return const [
@@ -643,96 +643,95 @@ class _HistoryScreenState extends State<HistoryScreen> {
   // 1. TOP CUSTOM HEADER
   // ─────────────────────────────────────────────────────────────
   Widget _buildHeader(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 8, 20, 6),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-        decoration: BoxDecoration(
-          color: _neuBg,
-          borderRadius: BorderRadius.circular(28),
-          border: Border.all(color: AppColors.borderDark, width: 1.5),
-          boxShadow: neuExtrudedShadows(distance: 3.5, blur: 10),
+    return Container(
+      padding: const EdgeInsets.fromLTRB(18, 12, 18, 12),
+      decoration: const BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [
+            Color(0xFF162738),
+            AppColors.bgDark,
+          ],
         ),
-        child: Row(
-          children: [
-            GestureDetector(
-              onTap: () {
-                if (widget.onBackToHome != null) {
-                  widget.onBackToHome!();
-                } else {
-                  Navigator.pop(context);
-                }
-              },
-              child: Container(
-                width: 40,
-                height: 40,
-                decoration: BoxDecoration(
-                  color: _neuBg,
-                  shape: BoxShape.circle,
-                  border: Border.all(color: AppColors.borderDark, width: 1.2),
-                  boxShadow: neuExtrudedShadows(distance: 2, blur: 5),
-                ),
-                child: const Icon(
-                  Icons.arrow_back_ios_new_rounded,
-                  color: _neuCobalt,
-                  size: 16,
-                ),
+      ),
+      child: Row(
+        children: [
+          GestureDetector(
+            onTap: () {
+              if (widget.onBackToHome != null) {
+                widget.onBackToHome!();
+              } else {
+                Navigator.pop(context);
+              }
+            },
+            child: Container(
+              width: 40,
+              height: 40,
+              decoration: BoxDecoration(
+                color: const Color(0xFF1F2D3D),
+                shape: BoxShape.circle,
+                border: Border.all(color: const Color(0xFF2B3B4E), width: 1),
+              ),
+              child: const Icon(
+                Icons.arrow_back_ios_new_rounded,
+                color: Color(0xFFD1DCE5),
+                size: 16,
               ),
             ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text(
-                    'ប្រវត្តិប្លង់ដីរក្សាទុក',
-                    style: TextStyle(
-                      color: _neuTextDark,
-                      fontSize: 16,
-                      fontWeight: FontWeight.w900,
-                    ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'ប្រវត្តិប្លង់ដីរក្សាទុក',
+                  style: TextStyle(
+                    color: Color(0xFFF8FAFC),
+                    fontSize: 17,
+                    fontWeight: FontWeight.w800,
                   ),
+                ),
+                Text(
+                  '${_measurements.length} ប្លង់ដីបានកត់ត្រាទុក',
+                  style: const TextStyle(
+                    color: Color(0xFF8FA3B8),
+                    fontSize: 11,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              ],
+            ),
+          ),
+
+          // Quick Add Sample Button
+          GestureDetector(
+            onTap: _addSampleParcels,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+              decoration: BoxDecoration(
+                color: const Color(0xFF1F2D3D),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: const Color(0xFF38BDF8).withOpacity(0.45), width: 1),
+              ),
+              child: const Row(
+                children: [
+                  Icon(Icons.add_location_alt_rounded, color: Color(0xFFA3E635), size: 15),
+                  SizedBox(width: 4),
                   Text(
-                    '${_measurements.length} ប្លង់ដីបានកត់ត្រាទុក',
-                    style: const TextStyle(
-                      color: _neuTextMuted,
-                      fontSize: 11,
-                      fontWeight: FontWeight.w600,
+                    'គំរូដី',
+                    style: TextStyle(
+                      color: Color(0xFF38BDF8),
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w800,
                     ),
                   ),
                 ],
               ),
             ),
-
-            // Quick Add Sample Button
-            GestureDetector(
-              onTap: _addSampleParcels,
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-                decoration: BoxDecoration(
-                  color: _neuBg,
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: AppColors.borderDark, width: 1.2),
-                  boxShadow: neuExtrudedShadows(distance: 2, blur: 5),
-                ),
-                child: const Row(
-                  children: [
-                    Icon(Icons.add_location_alt_rounded, color: _neuCobalt, size: 15),
-                    SizedBox(width: 4),
-                    Text(
-                      '+ គំរូដី',
-                      style: TextStyle(
-                        color: _neuCobalt,
-                        fontSize: 11.5,
-                        fontWeight: FontWeight.w900,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
@@ -747,18 +746,17 @@ class _HistoryScreenState extends State<HistoryScreen> {
         width: double.infinity,
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         decoration: BoxDecoration(
-          color: _neuBg,
-          borderRadius: BorderRadius.circular(22),
-          border: Border.all(color: AppColors.borderDark, width: 1.5),
-          boxShadow: neuExtrudedShadows(distance: 3, blur: 8),
+          color: const Color(0xFF151C25),
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: Colors.white.withOpacity(0.08), width: 1),
         ),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.spaceAround,
           children: [
             _buildStatItem('ប្លង់ដីសរុប', '${_measurements.length}', Icons.layers_rounded),
-            Container(width: 1, height: 32, color: Colors.white.withOpacity(0.8)),
+            Container(width: 1, height: 30, color: AppColors.borderDark),
             _buildStatItem('ផ្ទៃដីសរុប', '$totalHa Ha', Icons.landscape_rounded),
-            Container(width: 1, height: 32, color: Colors.white.withOpacity(0.8)),
+            Container(width: 1, height: 30, color: AppColors.borderDark),
             _buildStatItem('តម្លៃសរុប (~)', '\$$totalVal', Icons.monetization_on_rounded),
           ],
         ),
@@ -772,14 +770,14 @@ class _HistoryScreenState extends State<HistoryScreen> {
         Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, color: _neuCobalt, size: 14),
+            Icon(icon, color: const Color(0xFF38BDF8), size: 14),
             const SizedBox(width: 4),
             Text(
               label,
               style: const TextStyle(
                 color: _neuTextMuted,
                 fontSize: 10.5,
-                fontWeight: FontWeight.w700,
+                fontWeight: FontWeight.w600,
               ),
             ),
           ],
@@ -788,9 +786,9 @@ class _HistoryScreenState extends State<HistoryScreen> {
         Text(
           value,
           style: const TextStyle(
-            color: _neuCobalt,
+            color: Color(0xFF38BDF8),
             fontSize: 14.5,
-            fontWeight: FontWeight.w900,
+            fontWeight: FontWeight.w800,
           ),
         ),
       ],
@@ -807,10 +805,9 @@ class _HistoryScreenState extends State<HistoryScreen> {
         height: 44,
         padding: const EdgeInsets.symmetric(horizontal: 14),
         decoration: BoxDecoration(
-          color: _neuInputBg,
-          borderRadius: BorderRadius.circular(20),
-          boxShadow: neuRecessedShadows(),
-          border: Border.all(color: Colors.white.withOpacity(0.6), width: 1),
+          color: const Color(0xFF151C25),
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: Colors.white.withOpacity(0.08), width: 1),
         ),
         child: Row(
           children: [
@@ -867,23 +864,16 @@ class _HistoryScreenState extends State<HistoryScreen> {
                       padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 6.5),
                       decoration: BoxDecoration(
                         gradient: isSelected
-                            ? LinearGradient(colors: [_neuCobalt, _neuCobaltDark])
+                            ? const LinearGradient(colors: [Color(0xFF2563EB), Color(0xFF1D4ED8)])
                             : null,
-                        color: isSelected ? null : _neuBg,
-                        borderRadius: BorderRadius.circular(16),
+                        color: isSelected ? null : const Color(0xFF151C25),
+                        borderRadius: BorderRadius.circular(14),
                         border: Border.all(
-                          color: isSelected ? Colors.white : Colors.white.withOpacity(0.9),
-                          width: 1.2,
+                          color: isSelected
+                              ? Colors.white.withOpacity(0.22)
+                              : Colors.white.withOpacity(0.08),
+                          width: 1.0,
                         ),
-                        boxShadow: isSelected
-                            ? [
-                                BoxShadow(
-                                  color: _neuCobalt.withOpacity(0.4),
-                                  blurRadius: 7,
-                                  offset: const Offset(0, 2),
-                                ),
-                              ]
-                            : neuExtrudedShadows(distance: 2, blur: 5),
                       ),
                       child: Text(
                         f,
@@ -905,21 +895,20 @@ class _HistoryScreenState extends State<HistoryScreen> {
             icon: Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
               decoration: BoxDecoration(
-                color: _neuBg,
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: AppColors.borderDark, width: 1.2),
-                boxShadow: neuExtrudedShadows(distance: 2, blur: 5),
+                color: const Color(0xFF151C25),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: Colors.white.withOpacity(0.08), width: 1),
               ),
               child: const Row(
                 children: [
-                  Icon(Icons.sort_rounded, color: _neuCobalt, size: 15),
+                  Icon(Icons.sort_rounded, color: Color(0xFF38BDF8), size: 15),
                   SizedBox(width: 4),
                   Text(
                     'តម្រៀប',
                     style: TextStyle(
-                      color: _neuCobalt,
+                      color: Color(0xFF38BDF8),
                       fontSize: 11,
-                      fontWeight: FontWeight.w900,
+                      fontWeight: FontWeight.w800,
                     ),
                   ),
                 ],
@@ -966,10 +955,9 @@ class _HistoryScreenState extends State<HistoryScreen> {
     return Container(
       margin: const EdgeInsets.only(bottom: 14),
       decoration: BoxDecoration(
-        color: _neuBg,
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: AppColors.borderDark, width: 1.5),
-        boxShadow: neuExtrudedShadows(distance: 3.5, blur: 10),
+        color: const Color(0xFF151C25),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: Colors.white.withOpacity(0.08), width: 1.0),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -980,21 +968,20 @@ class _HistoryScreenState extends State<HistoryScreen> {
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // 3D Parcel Icon Badge
+                // Parcel Icon Badge
                 Container(
-                  width: 46,
-                  height: 46,
+                  width: 44,
+                  height: 44,
                   decoration: BoxDecoration(
-                    color: _neuBg,
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: AppColors.borderDark, width: 1.5),
-                    boxShadow: neuExtrudedShadows(distance: 2.5, blur: 6),
+                    color: const Color(0xFF1F2D3D),
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: Colors.white.withOpacity(0.10), width: 1),
                   ),
                   child: Center(
                     child: Icon(
                       isPolygon ? Icons.polyline_rounded : Icons.circle_outlined,
-                      color: _neuCobalt,
-                      size: 24,
+                      color: const Color(0xFF38BDF8),
+                      size: 22,
                     ),
                   ),
                 ),
@@ -1061,14 +1048,13 @@ class _HistoryScreenState extends State<HistoryScreen> {
                     width: 34,
                     height: 34,
                     decoration: BoxDecoration(
-                      color: _neuBg,
+                      color: const Color(0xFF2D191E),
                       shape: BoxShape.circle,
-                      border: Border.all(color: AppColors.borderDark, width: 1.2),
-                      boxShadow: neuExtrudedShadows(distance: 2, blur: 4),
+                      border: Border.all(color: const Color(0xFFF87171).withOpacity(0.35), width: 1),
                     ),
                     child: const Icon(
                       Icons.delete_outline_rounded,
-                      color: Color(0xFFEF4444),
+                      color: Color(0xFFF87171),
                       size: 17,
                     ),
                   ),
@@ -1081,9 +1067,9 @@ class _HistoryScreenState extends State<HistoryScreen> {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
             decoration: BoxDecoration(
-              color: _neuInputBg,
+              color: const Color(0xFF111821),
               border: Border.symmetric(
-                horizontal: BorderSide(color: Colors.white.withOpacity(0.7), width: 1),
+                horizontal: BorderSide(color: Colors.white.withOpacity(0.06), width: 1),
               ),
             ),
             child: Row(
@@ -1100,16 +1086,16 @@ class _HistoryScreenState extends State<HistoryScreen> {
                       children: [
                         Text(
                           item.areaM2.toStringAsFixed(1),
-                          style: TextStyle(
-                            color: _neuCobalt,
+                          style: const TextStyle(
+                            color: Color(0xFF38BDF8),
                             fontSize: 18,
-                            fontWeight: FontWeight.w900,
+                            fontWeight: FontWeight.w800,
                           ),
                         ),
                         const SizedBox(width: 4),
-                        Text(
+                        const Text(
                           'm²',
-                          style: TextStyle(color: _neuCobalt, fontSize: 12, fontWeight: FontWeight.w900),
+                          style: TextStyle(color: Color(0xFF38BDF8), fontSize: 12, fontWeight: FontWeight.w800),
                         ),
                       ],
                     ),
@@ -1172,18 +1158,17 @@ class _HistoryScreenState extends State<HistoryScreen> {
                   child: Container(
                     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                     decoration: BoxDecoration(
-                      color: _neuBg,
+                      color: const Color(0xFF1F2D3D),
                       borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: AppColors.borderDark, width: 1.2),
-                      boxShadow: neuExtrudedShadows(distance: 2, blur: 4),
+                      border: Border.all(color: Colors.white.withOpacity(0.10), width: 1),
                     ),
-                    child: Row(
+                    child: const Row(
                       children: [
-                        Icon(Icons.format_list_numbered_rounded, color: _neuCobalt, size: 13),
-                        const SizedBox(width: 4),
+                        Icon(Icons.format_list_numbered_rounded, color: Color(0xFF38BDF8), size: 13),
+                        SizedBox(width: 4),
                         Text(
                           'កូអរដោនេ',
-                          style: TextStyle(color: _neuCobalt, fontSize: 11, fontWeight: FontWeight.w900),
+                          style: TextStyle(color: Color(0xFF38BDF8), fontSize: 11, fontWeight: FontWeight.w800),
                         ),
                       ],
                     ),
@@ -1198,12 +1183,11 @@ class _HistoryScreenState extends State<HistoryScreen> {
                     width: 32,
                     height: 32,
                     decoration: BoxDecoration(
-                      color: _neuBg,
+                      color: const Color(0xFF1F2D3D),
                       shape: BoxShape.circle,
-                      border: Border.all(color: AppColors.borderDark, width: 1.2),
-                      boxShadow: neuExtrudedShadows(distance: 2, blur: 4),
+                      border: Border.all(color: Colors.white.withOpacity(0.10), width: 1),
                     ),
-                    child: Icon(Icons.share_rounded, color: _neuCobalt, size: 15),
+                    child: const Icon(Icons.share_rounded, color: Color(0xFF38BDF8), size: 15),
                   ),
                 ),
                 const SizedBox(width: 8),
@@ -1275,19 +1259,18 @@ class _HistoryScreenState extends State<HistoryScreen> {
           mainAxisSize: MainAxisSize.min,
           children: [
             Container(
-              width: 90,
-              height: 90,
+              width: 86,
+              height: 86,
               decoration: BoxDecoration(
-                color: _neuBg,
+                color: const Color(0xFF151C25),
                 shape: BoxShape.circle,
-                border: Border.all(color: AppColors.borderDark, width: 2.2),
-                boxShadow: neuExtrudedShadows(distance: 5, blur: 14),
+                border: Border.all(color: const Color(0xFF38BDF8).withOpacity(0.35), width: 1.5),
               ),
               child: const Center(
                 child: Icon(
                   Icons.bookmark_add_rounded,
-                  color: _neuCobalt,
-                  size: 42,
+                  color: Color(0xFF38BDF8),
+                  size: 38,
                 ),
               ),
             ),
@@ -1322,22 +1305,21 @@ class _HistoryScreenState extends State<HistoryScreen> {
                 width: double.infinity,
                 height: 48,
                 decoration: BoxDecoration(
-                  color: _neuBg,
-                  borderRadius: BorderRadius.circular(18),
-                  border: Border.all(color: AppColors.borderDark, width: 1.5),
-                  boxShadow: neuExtrudedShadows(distance: 3, blur: 8),
+                  color: const Color(0xFF1F2D3D),
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: const Color(0xFF38BDF8).withOpacity(0.45), width: 1),
                 ),
                 child: const Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Icon(Icons.playlist_add_rounded, color: _neuCobalt, size: 20),
+                    Icon(Icons.playlist_add_rounded, color: Color(0xFFA3E635), size: 20),
                     SizedBox(width: 8),
                     Text(
                       'បញ្ចូលប្លង់ដីគំរូសាកល្បង (Add Demo Parcels)',
                       style: TextStyle(
-                        color: _neuCobalt,
+                        color: Color(0xFF38BDF8),
                         fontSize: 13.5,
-                        fontWeight: FontWeight.w900,
+                        fontWeight: FontWeight.w800,
                       ),
                     ),
                   ],

@@ -5916,10 +5916,12 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: _neuBg,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: AppColors.borderDark, width: 1.2),
-        boxShadow: neuExtrudedShadows(distance: 2.5, blur: 6),
+        color: const Color(0xFF151C25),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: isCopied ? const Color(0xFFA3E635).withOpacity(0.45) : Colors.white.withOpacity(0.08),
+          width: 1.0,
+        ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -6142,6 +6144,7 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
   // ─────────────────────────────────────────────────────────────
   Widget _buildFloatingBottomBar() {
     final bool isProfileSelected = _currentNavIndex == 4;
+    const Color unifiedAccent = Color(0xFF38BDF8);
 
     return Row(
       children: [
@@ -6166,10 +6169,10 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
                 child: Container(
                   padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
                   decoration: BoxDecoration(
-                    color: const Color(0xBA2D323B),
+                    color: const Color(0xBA232933),
                     borderRadius: BorderRadius.circular(34),
                     border: Border.all(
-                      color: Colors.white.withOpacity(0.16),
+                      color: Colors.white.withOpacity(0.14),
                       width: 1.0,
                     ),
                   ),
@@ -6179,9 +6182,9 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
                       _buildNavButton(
                         index: 0,
                         icon: _currentNavIndex == 0
-                            ? Icons.space_dashboard_rounded
-                            : Icons.space_dashboard_outlined,
-                        accentColor: const Color(0xFF38BDF8),
+                            ? Icons.home_rounded
+                            : Icons.home_outlined,
+                        accentColor: unifiedAccent,
                         tooltip: 'ទំព័រដើម',
                         onTap: () {
                           setState(() => _currentNavIndex = 0);
@@ -6192,9 +6195,9 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
                       _buildNavButton(
                         index: 1,
                         icon: _currentNavIndex == 1
-                            ? Icons.explore_rounded
-                            : Icons.explore_outlined,
-                        accentColor: const Color(0xFFA3E635),
+                            ? Icons.map_rounded
+                            : Icons.map_outlined,
+                        accentColor: unifiedAccent,
                         tooltip: 'វាស់ដីលើផែនទី',
                         onTap: () {
                           setState(() => _currentNavIndex = 1);
@@ -6205,7 +6208,7 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
                         icon: _currentNavIndex == 2
                             ? Icons.calculate_rounded
                             : Icons.calculate_outlined,
-                        accentColor: const Color(0xFFFBBF24),
+                        accentColor: unifiedAccent,
                         tooltip: 'គិតតម្លៃដី',
                         onTap: () {
                           setState(() => _currentNavIndex = 2);
@@ -6216,7 +6219,7 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
                         icon: _currentNavIndex == 3
                             ? Icons.bookmarks_rounded
                             : Icons.bookmarks_outlined,
-                        accentColor: const Color(0xFFC084FC),
+                        accentColor: unifiedAccent,
                         tooltip: 'ប្រវត្តិប្លង់ដី',
                         onTap: () {
                           setState(() => _currentNavIndex = 3);
@@ -6249,7 +6252,7 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
                 ),
                 if (isProfileSelected)
                   BoxShadow(
-                    color: const Color(0xFF84CC16).withOpacity(0.28),
+                    color: unifiedAccent.withOpacity(0.28),
                     blurRadius: 14,
                   ),
               ],
@@ -6263,13 +6266,13 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
                     color: isProfileSelected
-                        ? const Color(0xFF84CC16).withOpacity(0.22)
-                        : const Color(0xBA2D323B),
+                        ? unifiedAccent.withOpacity(0.20)
+                        : const Color(0xBA232933),
                     border: Border.all(
                       color: isProfileSelected
-                          ? const Color(0xFFA3E635).withOpacity(0.65)
-                          : Colors.white.withOpacity(0.16),
-                      width: isProfileSelected ? 1.4 : 1.0,
+                          ? unifiedAccent.withOpacity(0.55)
+                          : Colors.white.withOpacity(0.14),
+                      width: isProfileSelected ? 1.3 : 1.0,
                     ),
                   ),
                   child: Column(
@@ -6277,21 +6280,27 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
                     children: [
                       Icon(
                         isProfileSelected
-                            ? Icons.person_rounded
-                            : Icons.person_outline_rounded,
+                            ? Icons.settings_rounded
+                            : Icons.settings_outlined,
                         color: isProfileSelected
                             ? Colors.white
-                            : Colors.white.withOpacity(0.82),
-                        size: 24,
+                            : Colors.white.withOpacity(0.78),
+                        size: 23,
                       ),
                       if (isProfileSelected) ...[
                         const SizedBox(height: 3),
                         Container(
                           width: 4.5,
                           height: 4.5,
-                          decoration: const BoxDecoration(
-                            color: Color(0xFFA3E635),
+                          decoration: BoxDecoration(
+                            color: unifiedAccent,
                             shape: BoxShape.circle,
+                            boxShadow: [
+                              BoxShadow(
+                                color: unifiedAccent.withOpacity(0.85),
+                                blurRadius: 6,
+                              ),
+                            ],
                           ),
                         ),
                       ],
@@ -6759,148 +6768,135 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
 
     return Column(
       children: [
-        // Top Header
-        Padding(
-          padding: const EdgeInsets.fromLTRB(20, 8, 20, 8),
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-            decoration: BoxDecoration(
-              color: _neuBg,
-              borderRadius: BorderRadius.circular(28),
-              border: Border.all(color: AppColors.borderDark, width: 1.5),
-              boxShadow: neuExtrudedShadows(distance: 4, blur: 12),
-            ),
-            child: Row(
-              children: [
-                GestureDetector(
-                  onTap: () => setState(() => _currentNavIndex = 0),
-                  child: Container(
-                    width: 40,
-                    height: 40,
-                    decoration: BoxDecoration(
-                      color: _neuBg,
-                      shape: BoxShape.circle,
-                      border: Border.all(color: AppColors.borderDark, width: 1.2),
-                      boxShadow: neuExtrudedShadows(distance: 2, blur: 5),
-                    ),
-                    child: const Icon(Icons.arrow_back_ios_new_rounded, color: _neuCobalt, size: 16),
-                  ),
-                ),
-                const SizedBox(width: 12),
-                const Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'ម៉ាស៊ីនគណនាទំហំដី & ខ្នាត',
-                        style: TextStyle(
-                          color: _neuTextDark,
-                          fontSize: 16,
-                          fontWeight: FontWeight.w900,
-                        ),
-                      ),
-                      Text(
-                        'ទទឹង × បណ្តោយ • បំប្លែងខ្នាតដី • ម៉ាស៊ីនគិតលេខ',
-                        style: TextStyle(
-                          color: _neuTextMuted,
-                          fontSize: 11,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                // Currency Switcher
-                GestureDetector(
-                  onTap: () {},
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
-                    decoration: BoxDecoration(
-                      color: _neuBg,
-                      borderRadius: BorderRadius.circular(16),
-                      border: Border.all(color: AppColors.borderDark, width: 1.2),
-                      boxShadow: neuExtrudedShadows(distance: 2.5, blur: 6),
-                    ),
-                    child: Text(
-                      'ខ្នាតដីកម្ពុជា',
-                      style: TextStyle(
-                        color: AppTheme.currentPrimary,
-                        fontWeight: FontWeight.w900,
-                        fontSize: 12.5,
-                      ),
-                    ),
-                  ),
-                ),
+        // Top Header (Obsidian Dark Gradient)
+        Container(
+          padding: const EdgeInsets.fromLTRB(18, 12, 18, 12),
+          decoration: const BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [
+                Color(0xFF162738),
+                AppColors.bgDark,
               ],
             ),
           ),
-        ),
-
-        // 5-Mode Segmented Horizontal Carousel Bar
-        SizedBox(
-          height: 42,
-          child: ListView(
-            scrollDirection: Axis.horizontal,
-            physics: const BouncingScrollPhysics(),
-            padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: Row(
             children: [
-              {'name': 'ទទឹង × បណ្តោយ', 'id': 0, 'icon': Icons.straighten_rounded},
-              {'name': 'បំប្លែងខ្នាតដី', 'id': 1, 'icon': Icons.sync_alt_rounded},
-              {'name': 'ម៉ាស៊ីនគិតលេខ', 'id': 2, 'icon': Icons.dialpad_rounded},
-
-
-            ].map((tab) {
-              final isSel = _calcMode == tab['id'];
-              return Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 4),
-                child: GestureDetector(
-                  onTap: () => setState(() => _calcMode = tab['id'] as int),
-                  child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 200),
-                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                    decoration: BoxDecoration(
-                      gradient: isSel
-                          ? const LinearGradient(colors: [_neuCobalt, _neuCobaltDark])
-                          : null,
-                      color: isSel ? null : _neuBg,
-                      borderRadius: BorderRadius.circular(18),
-                      border: Border.all(
-                        color: isSel ? Colors.white : Colors.white.withOpacity(0.9),
-                        width: 1.2,
+              GestureDetector(
+                onTap: () => setState(() => _currentNavIndex = 0),
+                child: Container(
+                  width: 40,
+                  height: 40,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF1F2D3D),
+                    shape: BoxShape.circle,
+                    border: Border.all(color: const Color(0xFF2B3B4E), width: 1),
+                  ),
+                  child: const Icon(Icons.arrow_back_ios_new_rounded, color: Color(0xFFD1DCE5), size: 16),
+                ),
+              ),
+              const SizedBox(width: 12),
+              const Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'ម៉ាស៊ីនគណនាទំហំដី & ខ្នាត',
+                      style: TextStyle(
+                        color: Color(0xFFF8FAFC),
+                        fontSize: 17,
+                        fontWeight: FontWeight.w800,
                       ),
-                      boxShadow: isSel
-                          ? [
-                              BoxShadow(
-                                color: _neuCobalt.withOpacity(0.45),
-                                blurRadius: 10,
-                                offset: const Offset(0, 3),
-                              ),
-                            ]
-                          : neuExtrudedShadows(distance: 2.5, blur: 6),
                     ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(
-                          tab['icon'] as IconData,
-                          color: isSel ? _neuYellow : _neuCobalt,
-                          size: 15,
-                        ),
-                        const SizedBox(width: 6),
-                        Text(
-                          tab['name'] as String,
-                          style: TextStyle(
-                            color: isSel ? Colors.white : _neuTextDark,
-                            fontSize: 12,
-                            fontWeight: isSel ? FontWeight.w900 : FontWeight.bold,
-                          ),
-                        ),
-                      ],
+                    Text(
+                      'ទទឹង × បណ្តោយ • បំប្លែងខ្នាតដី • ម៉ាស៊ីនគិតលេខ',
+                      style: TextStyle(
+                        color: Color(0xFF8FA3B8),
+                        fontSize: 11,
+                        fontWeight: FontWeight.w500,
+                      ),
                     ),
+                  ],
+                ),
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
+                decoration: BoxDecoration(
+                  color: const Color(0xFF1F2D3D),
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: const Color(0xFF38BDF8).withOpacity(0.45), width: 1),
+                ),
+                child: const Text(
+                  'ខ្នាតដីកម្ពុជា',
+                  style: TextStyle(
+                    color: Color(0xFF38BDF8),
+                    fontWeight: FontWeight.w800,
+                    fontSize: 11.5,
                   ),
                 ),
-              );
-            }).toList(),
+              ),
+            ],
+          ),
+        ),
+
+        // Unified Segmented Glass Mode Bar
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 20),
+          child: Container(
+            padding: const EdgeInsets.all(4),
+            decoration: BoxDecoration(
+              color: const Color(0xFF151C25),
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: Colors.white.withOpacity(0.08), width: 1),
+            ),
+            child: Row(
+              children: [
+                {'name': 'ទទឹង × បណ្តោយ', 'id': 0, 'icon': Icons.straighten_rounded},
+                {'name': 'បំប្លែងខ្នាតដី', 'id': 1, 'icon': Icons.sync_alt_rounded},
+                {'name': 'ម៉ាស៊ីនគិតលេខ', 'id': 2, 'icon': Icons.dialpad_rounded},
+              ].map((tab) {
+                final isSel = _calcMode == tab['id'];
+                return Expanded(
+                  child: GestureDetector(
+                    onTap: () => setState(() => _calcMode = tab['id'] as int),
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 200),
+                      padding: const EdgeInsets.symmetric(vertical: 9),
+                      decoration: BoxDecoration(
+                        color: isSel ? const Color(0xFF1F2D3D) : Colors.transparent,
+                        borderRadius: BorderRadius.circular(12),
+                        border: isSel
+                            ? Border.all(color: const Color(0xFF38BDF8).withOpacity(0.45), width: 1)
+                            : null,
+                      ),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(
+                            tab['icon'] as IconData,
+                            color: isSel ? const Color(0xFFA3E635) : const Color(0xFF64748B),
+                            size: 14,
+                          ),
+                          const SizedBox(width: 5),
+                          Flexible(
+                            child: Text(
+                              tab['name'] as String,
+                              style: TextStyle(
+                                color: isSel ? const Color(0xFFF8FAFC) : const Color(0xFF94A3B8),
+                                fontSize: 11,
+                                fontWeight: isSel ? FontWeight.w800 : FontWeight.w600,
+                              ),
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                );
+              }).toList(),
+            ),
           ),
         ),
         const SizedBox(height: 6),
@@ -7773,23 +7769,7 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // 1. Shape Mode Selector
-        Row(
-          children: [
-            _buildShapeTabChip('ចតុកោណកែង', 0, Icons.crop_landscape_rounded),
-            const SizedBox(width: 6),
-            _buildShapeTabChip('ក្បាលតូចកន្ទុយធំ', 1, Icons.change_history_rounded),
-            const SizedBox(width: 6),
-            _buildShapeTabChip(
-              _plotSides.length == 4 ? 'ដី ៤ ជ្រុង' : 'ដី ${_plotSides.length} ជ្រុង',
-              2,
-              Icons.polyline_rounded,
-            ),
-          ],
-        ),
-        const SizedBox(height: 14),
-
-        // 2. HERO CADASTRAL DIAGRAM CARD WITH DIRECT EDITABLE PILLS & ADD SIDE CONTROLS
+        // 1. HERO CADASTRAL DIAGRAM CARD WITH DIRECT EDITABLE PILLS & ADD SIDE CONTROLS
         Container(
           width: double.infinity,
           padding: const EdgeInsets.all(16),
@@ -7805,29 +7785,36 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                    decoration: BoxDecoration(
-                      color: _neuInputBg,
-                      borderRadius: BorderRadius.circular(12),
-                      boxShadow: neuRecessedShadows(),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const Icon(Icons.architecture_rounded, color: _neuCobalt, size: 14),
-                        const SizedBox(width: 5),
-                        Text(
-                          'ប្លង់ដី ${_plotSides.length} ជ្រុង (ចុចលើស្លាកដើម្បីកែ)',
-                          style: const TextStyle(
-                            color: _neuTextDark,
-                            fontSize: 11,
-                            fontWeight: FontWeight.bold,
+                  Flexible(
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4.5),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF1F2D3D),
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(color: Colors.white.withOpacity(0.08), width: 1),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(Icons.architecture_rounded, color: Color(0xFF38BDF8), size: 14),
+                          const SizedBox(width: 5),
+                          Flexible(
+                            child: Text(
+                              'ប្លង់ដី ${_plotSides.length} ជ្រុង (ចុចកែ)',
+                              style: const TextStyle(
+                                color: Color(0xFFE2E8F0),
+                                fontSize: 11,
+                                fontWeight: FontWeight.w700,
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
                   ),
+                  const SizedBox(width: 6),
 
                   // Add / Remove Side Action Buttons
                   Row(
@@ -7865,29 +7852,23 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
                       GestureDetector(
                         onTap: _addNewSide,
                         child: Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4.5),
                           decoration: BoxDecoration(
-                            gradient: LinearGradient(colors: [_neuCobalt, _neuCobaltDark]),
+                            color: const Color(0xFF1F2D3D),
                             borderRadius: BorderRadius.circular(10),
-                            boxShadow: [
-                              BoxShadow(
-                                color: _neuCobalt.withOpacity(0.35),
-                                blurRadius: 5,
-                                offset: const Offset(0, 2),
-                              ),
-                            ],
+                            border: Border.all(color: const Color(0xFF38BDF8).withOpacity(0.45), width: 1),
                           ),
                           child: const Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              Icon(Icons.add, color: _neuYellow, size: 14),
+                              Icon(Icons.add_rounded, color: Color(0xFF38BDF8), size: 14),
                               SizedBox(width: 3),
                               Text(
-                                '+ ថែមជ្រុង',
+                                'ថែមជ្រុង',
                                 style: TextStyle(
-                                  color: Colors.white,
+                                  color: Color(0xFF38BDF8),
                                   fontSize: 11,
-                                  fontWeight: FontWeight.w900,
+                                  fontWeight: FontWeight.w800,
                                 ),
                               ),
                             ],
@@ -7905,9 +7886,9 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
                 width: double.infinity,
                 height: 200,
                 decoration: BoxDecoration(
-                  color: _neuInputBg,
+                  color: const Color(0xFF111821),
                   borderRadius: BorderRadius.circular(20),
-                  boxShadow: neuRecessedShadows(),
+                  border: Border.all(color: Colors.white.withOpacity(0.06), width: 1),
                 ),
                 child: ClipRRect(
                   borderRadius: BorderRadius.circular(20),
@@ -7920,8 +7901,8 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
                           painter: _PlotCadastralPainter(
                             shapeMode: _calcPlotShapeMode,
                             sides: _plotSides,
-                            cobalt: _neuCobalt,
-                            yellow: _neuYellow,
+                            cobalt: const Color(0xFF38BDF8),
+                            yellow: const Color(0xFFA3E635),
                             textDark: _neuTextDark,
                           ),
                         ),
@@ -7980,17 +7961,17 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
                         ),
                       ],
 
-                      // Center Floating Area Capsule Badge
+                      // Center Floating Area Capsule Badge (Sleek Dark Glass)
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
                         decoration: BoxDecoration(
-                          color: Colors.white.withOpacity(0.95),
-                          borderRadius: BorderRadius.circular(16),
-                          border: Border.all(color: _neuCobalt.withOpacity(0.4), width: 1.2),
+                          color: const Color(0xE6141E2B),
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(color: const Color(0xFF38BDF8).withOpacity(0.55), width: 1.2),
                           boxShadow: [
                             BoxShadow(
-                              color: _neuCobalt.withOpacity(0.18),
-                              blurRadius: 10,
+                              color: const Color(0xFF0EA5E9).withOpacity(0.22),
+                              blurRadius: 12,
                               offset: const Offset(0, 3),
                             ),
                           ],
@@ -8001,12 +7982,12 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
                             Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                const Icon(Icons.square_foot_rounded, color: _neuCobalt, size: 16),
+                                const Icon(Icons.square_foot_rounded, color: Color(0xFF38BDF8), size: 16),
                                 const SizedBox(width: 4),
                                 Text(
                                   '${_formatNumber(plotArea, decimals: 1)} m²',
-                                  style: TextStyle(
-                                    color: AppTheme.currentPrimary,
+                                  style: const TextStyle(
+                                    color: Color(0xFFF8FAFC),
                                     fontSize: 17,
                                     fontWeight: FontWeight.w900,
                                     letterSpacing: -0.3,
@@ -8017,7 +7998,7 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
                             Text(
                               '≈ ${_formatNumber(plotArea / 100, decimals: 2)} អា',
                               style: const TextStyle(
-                                color: _neuTextMuted,
+                                color: Color(0xFFA3E635),
                                 fontSize: 10.5,
                                 fontWeight: FontWeight.w700,
                               ),
@@ -8059,11 +8040,11 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
                 mainAxisAlignment: MainAxisAlignment.spaceAround,
                 children: [
                   _buildMetricItem('ផ្ទៃក្រឡាសរុប', '${_formatNumber(plotArea, decimals: 1)} m²'),
-                  Container(width: 1, height: 26, color: Colors.white),
+                  Container(width: 1, height: 26, color: AppColors.borderDark),
                   _buildMetricItem('គិតជា អា (Are)', '${_formatNumber(plotArea / 100, decimals: 2)} អា'),
-                  Container(width: 1, height: 26, color: Colors.white),
+                  Container(width: 1, height: 26, color: AppColors.borderDark),
                   _buildMetricItem('គិតជា ហិកតា', '${_formatNumber(plotArea / 10000, decimals: 3)} ហ.ត'),
-                  Container(width: 1, height: 26, color: Colors.white),
+                  Container(width: 1, height: 26, color: AppColors.borderDark),
                   _buildMetricItem('បរិមាត្រជុំវិញ', '${_formatNumber(plotPerimeter, decimals: 1)} m'),
                 ],
               ),
@@ -8075,29 +8056,30 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
         // 3. EDIT & WRITE ALL SIDES SECTION (កន្លែងសរសេរថែមបានគ្រប់ជ្រុង)
         Row(
           children: [
-            const Icon(Icons.edit_note_rounded, color: _neuCobalt, size: 21),
+            const Icon(Icons.edit_note_rounded, color: Color(0xFF38BDF8), size: 21),
             const SizedBox(width: 6),
             Text(
               'សរសេរ & កែប្រវែងជ្រុងទាំង ${_plotSides.length} នៃដី:',
-              style: const TextStyle(color: _neuTextDark, fontSize: 13, fontWeight: FontWeight.w900),
+              style: const TextStyle(color: _neuTextDark, fontSize: 13, fontWeight: FontWeight.w800),
             ),
             const Spacer(),
             GestureDetector(
               onTap: _addNewSide,
               child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                 decoration: BoxDecoration(
-                  color: _neuCobalt.withOpacity(0.12),
+                  color: const Color(0xFF1F2D3D),
                   borderRadius: BorderRadius.circular(10),
+                  border: Border.all(color: const Color(0xFF38BDF8).withOpacity(0.4), width: 1),
                 ),
                 child: const Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(Icons.add_circle_outline_rounded, color: _neuCobalt, size: 14),
-                    SizedBox(width: 3),
+                    Icon(Icons.add_circle_outline_rounded, color: Color(0xFF38BDF8), size: 14),
+                    SizedBox(width: 4),
                     Text(
                       'ថែមជ្រុង',
-                      style: TextStyle(color: _neuCobalt, fontSize: 11, fontWeight: FontWeight.w900),
+                      style: TextStyle(color: Color(0xFF38BDF8), fontSize: 11, fontWeight: FontWeight.w800),
                     ),
                   ],
                 ),
@@ -8158,76 +8140,13 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                const Icon(Icons.calculate_rounded, color: _neuYellow, size: 20),
+                const Icon(Icons.calculate_rounded, color: Colors.white, size: 20),
                 const SizedBox(width: 8),
                 Text(
                   'គណនា & បូកសរុបទំហំដី (${_formatNumber(plotArea, decimals: 1)} m²)',
                   style: const TextStyle(
                     color: Colors.white,
                     fontSize: 14,
-                    fontWeight: FontWeight.w900,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-        const SizedBox(height: 18),
-
-        // 4. PRESETS IN CAMBODIA
-        const Text(
-          'ទំហំដីគំរូទូទៅ:',
-          style: TextStyle(color: _neuTextDark, fontSize: 13, fontWeight: FontWeight.w900),
-        ),
-        const SizedBox(height: 8),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            _buildPresetPlotChip2('ផ្ទះល្វែង 4.2m × 16m', 4.2, 16.0),
-            _buildPresetPlotChip2('វីឡាកូនកាត់ 5m × 20m', 5.0, 20.0),
-            _buildPresetPlotChip2('វីឡាភ្លោះ 8m × 20m', 8.0, 20.0),
-            _buildPresetPlotChip2('វីឡាទោល 10m × 25m', 10.0, 25.0),
-            _buildPresetPlotChip2('ដីឡូតិ៍ធំ 20m × 30m', 20.0, 30.0),
-            _buildPreset4SideChip('ដី ៤ ជ្រុង 10×12×25×26m', 10, 12, 25, 26),
-            _buildPreset4SideChip('ដីលំនៅឋាន 15×18×30×32m', 15, 18, 30, 32),
-            _buildPreset4SideChip('ដីចម្ការ 40×48×80×90m', 40, 48, 80, 90),
-          ],
-        ),
-        const SizedBox(height: 20),
-
-        // 5. Apply to Converter Button
-        GestureDetector(
-          onTap: () {
-            setState(() {
-              _calcCustomArea = plotArea;
-              _calcMode = 1; // Switch to unit converter
-            });
-          },
-          child: Container(
-            width: double.infinity,
-            padding: const EdgeInsets.symmetric(vertical: 14),
-            decoration: BoxDecoration(
-              gradient: const LinearGradient(colors: [_neuCobalt, _neuCobaltDark]),
-              borderRadius: BorderRadius.circular(20),
-              boxShadow: [
-                BoxShadow(
-                  color: _neuCobalt.withOpacity(0.4),
-                  blurRadius: 12,
-                  offset: const Offset(0, 4),
-                ),
-              ],
-            ),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                const Icon(Icons.sync_alt_rounded, color: Colors.white, size: 18),
-                const SizedBox(width: 8),
-                Text(
-                  'យកទំហំដីនេះ (${_formatNumber(plotArea, decimals: 1)} m²) ទៅបំប្លែងខ្នាត',
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 13.5,
                     fontWeight: FontWeight.w900,
                   ),
                 ),
@@ -8280,30 +8199,30 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
           padding: const EdgeInsets.symmetric(vertical: 10),
           decoration: BoxDecoration(
             gradient: isSelected
-                ? const LinearGradient(colors: [_neuCobalt, _neuCobaltDark])
+                ? const LinearGradient(colors: [Color(0xFF2563EB), Color(0xFF1D4ED8)])
                 : null,
-            color: isSelected ? null : _neuBg,
-            borderRadius: BorderRadius.circular(16),
+            color: isSelected ? null : const Color(0xFF151C25),
+            borderRadius: BorderRadius.circular(14),
             border: Border.all(
-              color: isSelected ? Colors.white : Colors.white.withOpacity(0.9),
-              width: 1.2,
+              color: isSelected ? Colors.white.withOpacity(0.22) : Colors.white.withOpacity(0.08),
+              width: 1.0,
             ),
             boxShadow: isSelected
                 ? [
                     BoxShadow(
-                      color: _neuCobalt.withOpacity(0.4),
+                      color: const Color(0xFF2563EB).withOpacity(0.35),
                       blurRadius: 8,
                       offset: const Offset(0, 2),
                     ),
                   ]
-                : neuExtrudedShadows(distance: 2.5, blur: 5),
+                : const [],
           ),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               Icon(
                 icon,
-                color: isSelected ? _neuYellow : _neuCobalt,
+                color: isSelected ? const Color(0xFFA3E635) : const Color(0xFF38BDF8),
                 size: 15,
               ),
               const SizedBox(width: 4),
@@ -8376,7 +8295,7 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
         const SizedBox(height: 2),
         Text(
           value,
-          style: const TextStyle(color: _neuCobalt, fontSize: 13, fontWeight: FontWeight.w900),
+          style: const TextStyle(color: Color(0xFF38BDF8), fontSize: 13, fontWeight: FontWeight.w800),
         ),
       ],
     );
@@ -8390,15 +8309,14 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
     required double value,
     required bool canDelete,
   }) {
-    final color = index % 2 == 0 ? _neuCobalt : _neuYellow;
+    final color = index % 2 == 0 ? const Color(0xFF38BDF8) : const Color(0xFFA3E635);
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
       decoration: BoxDecoration(
-        color: _neuBg,
+        color: const Color(0xFF151C25),
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.borderDark, width: 1.2),
-        boxShadow: neuExtrudedShadows(distance: 2, blur: 5),
+        border: Border.all(color: Colors.white.withOpacity(0.08), width: 1.0),
       ),
       child: Row(
         children: [
@@ -8463,7 +8381,7 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
                 border: Border.all(color: AppColors.borderDark, width: 1),
                 boxShadow: neuExtrudedShadows(distance: 1.5, blur: 3),
               ),
-              child: const Icon(Icons.remove, color: _neuCobalt, size: 14),
+              child: const Icon(Icons.remove, color: Color(0xFF38BDF8), size: 14),
             ),
           ),
           const SizedBox(width: 6),
@@ -8483,10 +8401,10 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
                 controller: controller,
                 keyboardType: const TextInputType.numberWithOptions(decimal: true),
                 textAlign: TextAlign.center,
-                style: TextStyle(
-                  color: AppTheme.currentPrimary,
+                style: const TextStyle(
+                  color: Color(0xFFF8FAFC),
                   fontSize: 13.5,
-                  fontWeight: FontWeight.w900,
+                  fontWeight: FontWeight.w800,
                 ),
                 decoration: const InputDecoration(
                   border: InputBorder.none,
@@ -8525,7 +8443,7 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
                 border: Border.all(color: AppColors.borderDark, width: 1),
                 boxShadow: neuExtrudedShadows(distance: 1.5, blur: 3),
               ),
-              child: const Icon(Icons.add, color: _neuCobalt, size: 14),
+              child: const Icon(Icons.add, color: Color(0xFF38BDF8), size: 14),
             ),
           ),
 
@@ -9108,15 +9026,16 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
                         child: TextField(
                           controller: _convertInputController,
                           keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                          style: TextStyle(
-                            color: AppTheme.currentPrimary,
+                          style: const TextStyle(
+                            color: Color(0xFFF8FAFC),
                             fontSize: 20,
-                            fontWeight: FontWeight.w900,
+                            fontWeight: FontWeight.w800,
                           ),
                           decoration: const InputDecoration(
                             border: InputBorder.none,
                             isDense: true,
                             hintText: '0.0',
+                            hintStyle: TextStyle(color: Color(0xFF64748B)),
                           ),
                           onChanged: (_) => setState(() {}),
                         ),
@@ -9132,15 +9051,9 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
                       height: 48,
                       padding: const EdgeInsets.symmetric(horizontal: 12),
                       decoration: BoxDecoration(
-                        gradient: LinearGradient(colors: [_neuCobalt, _neuCobaltDark]),
+                        color: const Color(0xFF1F2D3D),
                         borderRadius: BorderRadius.circular(16),
-                        boxShadow: [
-                          BoxShadow(
-                            color: _neuCobalt.withOpacity(0.35),
-                            blurRadius: 8,
-                            offset: const Offset(0, 2),
-                          ),
-                        ],
+                        border: Border.all(color: const Color(0xFF38BDF8).withOpacity(0.45), width: 1),
                       ),
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
@@ -9193,200 +9106,6 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
                   }, isClear: true),
                 ],
               ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 14),
-
-        // 2. REAL-WORLD COMPARISON CARD (ថែមថ្មី: ប្រៀបធៀបទំហំដីជាមួយរបស់ជាក់ស្តែង)
-        Container(
-          width: double.infinity,
-          padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(
-            color: _neuBg,
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: AppColors.borderDark, width: 1.2),
-            boxShadow: neuExtrudedShadows(distance: 3, blur: 8),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  const Icon(Icons.lightbulb_outline_rounded, color: _neuYellow, size: 18),
-                  const SizedBox(width: 6),
-                  Text(
-                    'ទំហំដី ${_formatNumber(m2, decimals: 1)} m² នេះ ជាក់ស្តែងស្មើនឹង:',
-                    style: const TextStyle(
-                      color: _neuTextDark,
-                      fontSize: 12,
-                      fontWeight: FontWeight.w900,
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 10),
-              Row(
-                children: [
-                  _buildComparisonTile('🏟️ តារាងបាល់ទាត់', '${_formatNumber(m2 / 7140, decimals: 2)} តារាង'),
-                  const SizedBox(width: 8),
-                  _buildComparisonTile('🏘️ ឡូត៍ផ្ទះល្វែង', '${_formatNumber(plots4x16, decimals: 1)} ផ្ទះ'),
-                  const SizedBox(width: 8),
-                  _buildComparisonTile('🛏️ បន្ទប់ 4×4m', '${_formatNumber(m2 / 16, decimals: 0)} បន្ទប់'),
-                ],
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 14),
-
-        // 3. INSTANT LAND PRICE ESTIMATOR TOGGLE (ថែមថ្មី: ប៉ាន់ស្មានតម្លៃដីសរុប)
-        Container(
-          width: double.infinity,
-          padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(
-            color: _neuBg,
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: AppColors.borderDark, width: 1.2),
-            boxShadow: neuExtrudedShadows(distance: 3, blur: 8),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  const Row(
-                    children: [
-                      Icon(Icons.monetization_on_rounded, color: Color(0xFF10B981), size: 20),
-                      SizedBox(width: 6),
-                      Text(
-                        'គណនាតម្លៃដីសរុបតាមខ្នាតនេះ (Price Estimator)',
-                        style: TextStyle(
-                          color: _neuTextDark,
-                          fontSize: 12.5,
-                          fontWeight: FontWeight.w900,
-                        ),
-                      ),
-                    ],
-                  ),
-                  Switch(
-                    value: _convertShowPriceEstimator,
-                    activeColor: _neuCobalt,
-                    onChanged: (v) => setState(() => _convertShowPriceEstimator = v),
-                  ),
-                ],
-              ),
-              if (_convertShowPriceEstimator) ...[
-                const SizedBox(height: 10),
-                Row(
-                  children: [
-                    const Text('តម្លៃក្នុង ១ m²:', style: TextStyle(color: _neuTextMuted, fontSize: 11.5, fontWeight: FontWeight.bold)),
-                    const SizedBox(width: 8),
-                    Container(
-                      width: 90,
-                      height: 32,
-                      padding: const EdgeInsets.symmetric(horizontal: 8),
-                      decoration: BoxDecoration(
-                        color: _neuInputBg,
-                        borderRadius: BorderRadius.circular(10),
-                        boxShadow: neuRecessedShadows(),
-                      ),
-                      child: Center(
-                        child: TextField(
-                          controller: _convertPriceController,
-                          keyboardType: TextInputType.number,
-                          textAlign: TextAlign.center,
-                          style: const TextStyle(color: _neuCobalt, fontSize: 13, fontWeight: FontWeight.w900),
-                          decoration: const InputDecoration(
-                            border: InputBorder.none,
-                            isDense: true,
-                            prefixText: '\$',
-                            contentPadding: EdgeInsets.zero,
-                          ),
-                          onChanged: (val) {
-                            final p = double.tryParse(val);
-                            if (p != null) setState(() => _convertPricePerM2 = p);
-                          },
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Wrap(
-                        spacing: 4,
-                        children: [30, 50, 80, 120, 200].map((pr) {
-                          return GestureDetector(
-                            onTap: () {
-                              setState(() {
-                                _convertPricePerM2 = pr.toDouble();
-                                _convertPriceController.text = pr.toString();
-                              });
-                            },
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
-                              decoration: BoxDecoration(
-                                color: _convertPricePerM2 == pr ? _neuCobalt : _neuBg,
-                                borderRadius: BorderRadius.circular(8),
-                                border: Border.all(color: AppColors.borderDark, width: 1),
-                              ),
-                              child: Text(
-                                '\$$pr',
-                                style: TextStyle(
-                                  color: _convertPricePerM2 == pr ? Colors.white : _neuCobalt,
-                                  fontSize: 10,
-                                  fontWeight: FontWeight.w800,
-                                ),
-                              ),
-                            ),
-                          );
-                        }).toList(),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 10),
-
-                // Grand price result
-                Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                  decoration: BoxDecoration(
-                    color: _neuInputBg,
-                    borderRadius: BorderRadius.circular(14),
-                    boxShadow: neuRecessedShadows(),
-                  ),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const Text('តម្លៃដីសរុបប៉ាន់ស្មាន:', style: TextStyle(color: _neuTextMuted, fontSize: 11, fontWeight: FontWeight.bold)),
-                          Text(
-                            '\$${_formatNumber(totalPriceUsd, decimals: 0)} USD',
-                            style: const TextStyle(color: _neuCobalt, fontSize: 17, fontWeight: FontWeight.w900),
-                          ),
-                          Text(
-                            '≈ ៛${_formatNumber(totalPriceKhr, decimals: 0)} រៀល',
-                            style: const TextStyle(color: _neuTextMuted, fontSize: 10.5, fontWeight: FontWeight.bold),
-                          ),
-                        ],
-                      ),
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.end,
-                        children: [
-                          const Text('ពន្ធប្រថាប់ត្រា ៤%:', style: TextStyle(color: _neuTextMuted, fontSize: 10.5, fontWeight: FontWeight.bold)),
-                          Text(
-                            '+\$${_formatNumber(tax4PctUsd, decimals: 0)} USD',
-                            style: const TextStyle(color: Color(0xFF10B981), fontSize: 13, fontWeight: FontWeight.w900),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-              ],
             ],
           ),
         ),
@@ -9521,75 +9240,6 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
           desc: '១ km² = ១,០០០,០០០ ម៉ែត្រការ៉េ',
           unitKey: 'km²',
         ),
-        const SizedBox(height: 16),
-
-        // 5. CAMBODIAN LAND PRESETS
-        const Text(
-          'ជ្រើសរើសទំហំដីគំរូទូទៅនៅកម្ពុជា:',
-          style: TextStyle(color: _neuTextDark, fontWeight: FontWeight.w900, fontSize: 13.5),
-        ),
-        const SizedBox(height: 10),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            _buildPresetPlotChip('ផ្ទះល្វែង 4×16m', 64),
-            _buildPresetPlotChip('វីឡាកូនកាត់ 5×20m', 100),
-            _buildPresetPlotChip('វីឡាទោល 10×25m', 250),
-            _buildPresetPlotChip('ដីឡូតិ៍ធំ 20×30m', 600),
-            _buildPresetPlotChip('ដីចម្ការ ១ ហិកតា', 10000),
-            _buildPresetPlotChip('ដីកសិកម្ម ៥ ហិកតា', 50000),
-          ],
-        ),
-        const SizedBox(height: 20),
-
-        // 6. COPY ALL RESULTS ACTION BUTTON
-        GestureDetector(
-          onTap: () {
-            final summary = '''
-📋 តារាងបំប្លែងទំហំដី:
-• ម៉ែត្រការ៉េ: ${m2.toStringAsFixed(1)} m²
-• អា (Are): ${are.toStringAsFixed(2)} អា
-• ហិកតា (Ha): ${ha.toStringAsFixed(4)} Ha
-• ឡូត៍ស្តង់ដារ (5×20m): ${plots5x20.toStringAsFixed(1)} ឡូត៍
-• ឡូត៍ផ្ទះល្វែង (4×16m): ${plots4x16.toStringAsFixed(1)} ឡូត៍
-• ម៉ែត្របួនជ្រុង: ${khmerSqMeter.toStringAsFixed(1)} ម៉ែត្របួនជ្រុង
-• ហ្វីតការ៉េ: ${sqft.toStringAsFixed(1)} ft²
-• អាអ័រ (Acre): ${acre.toStringAsFixed(4)} ac
-គណនាដោយកម្មវិធី GPS Land Measure''';
-            _copyToClipboard(summary, 'លទ្ធផលទាំងអស់');
-          },
-          child: Container(
-            width: double.infinity,
-            padding: const EdgeInsets.symmetric(vertical: 14),
-            decoration: BoxDecoration(
-              gradient: const LinearGradient(colors: [_neuCobalt, _neuCobaltDark]),
-              borderRadius: BorderRadius.circular(20),
-              boxShadow: [
-                BoxShadow(
-                  color: _neuCobalt.withOpacity(0.4),
-                  blurRadius: 12,
-                  offset: const Offset(0, 4),
-                ),
-              ],
-            ),
-            child: const Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(Icons.copy_all_rounded, color: Colors.white, size: 18),
-                SizedBox(width: 8),
-                Text(
-                  'ចម្លងលទ្ធផលបំប្លែងខ្នាតទាំងអស់ (Copy All)',
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 13.5,
-                    fontWeight: FontWeight.w900,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
       ],
     );
   }
@@ -9598,19 +9248,18 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
     return GestureDetector(
       onTap: onTap,
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+        padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
         decoration: BoxDecoration(
-          color: _neuBg,
+          color: const Color(0xFF151C25),
           borderRadius: BorderRadius.circular(10),
-          border: Border.all(color: AppColors.borderDark, width: 1.2),
-          boxShadow: neuExtrudedShadows(distance: 1.5, blur: 3),
+          border: Border.all(color: Colors.white.withOpacity(0.08), width: 1.0),
         ),
         child: Text(
           label,
           style: TextStyle(
-            color: isClear ? const Color(0xFFEF4444) : _neuCobalt,
+            color: isClear ? const Color(0xFFF87171) : const Color(0xFF38BDF8),
             fontSize: 11,
-            fontWeight: FontWeight.w900,
+            fontWeight: FontWeight.w800,
           ),
         ),
       ),
@@ -9622,9 +9271,9 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
         decoration: BoxDecoration(
-          color: _neuInputBg,
+          color: const Color(0xFF151C25),
           borderRadius: BorderRadius.circular(12),
-          boxShadow: neuRecessedShadows(),
+          border: Border.all(color: Colors.white.withOpacity(0.08), width: 1.0),
         ),
         child: Column(
           children: [
@@ -9636,7 +9285,7 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
             const SizedBox(height: 2),
             Text(
               value,
-              style: const TextStyle(color: _neuCobalt, fontSize: 12, fontWeight: FontWeight.w900),
+              style: const TextStyle(color: Color(0xFF38BDF8), fontSize: 12, fontWeight: FontWeight.w800),
             ),
           ],
         ),
@@ -9659,10 +9308,12 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
       margin: const EdgeInsets.only(bottom: 9),
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
       decoration: BoxDecoration(
-        color: _neuBg,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: AppColors.borderDark, width: 1.2),
-        boxShadow: neuExtrudedShadows(distance: 2.5, blur: 6),
+        color: const Color(0xFF151C25),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: isCopied ? const Color(0xFFA3E635).withOpacity(0.45) : Colors.white.withOpacity(0.08),
+          width: 1.0,
+        ),
       ),
       child: Row(
         children: [
@@ -9701,7 +9352,11 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
               children: [
                 Text(
                   valueText,
-                  style: const TextStyle(color: _neuCobalt, fontWeight: FontWeight.w900, fontSize: 14),
+                  style: TextStyle(
+                    color: isCopied ? const Color(0xFFA3E635) : const Color(0xFF38BDF8),
+                    fontWeight: FontWeight.w800,
+                    fontSize: 14,
+                  ),
                 ),
                 const SizedBox(width: 6),
                 Container(
@@ -9840,13 +9495,12 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
                 duration: const Duration(milliseconds: 200),
                 padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
                 decoration: BoxDecoration(
-                  color: _calcCopied ? const Color(0xFF10B981).withOpacity(0.12) : _neuBg,
+                  color: _calcCopied ? const Color(0xFF10B981).withOpacity(0.16) : const Color(0xFF151C25),
                   borderRadius: BorderRadius.circular(14),
                   border: Border.all(
-                    color: _calcCopied ? const Color(0xFF10B981) : Colors.white,
-                    width: 1.2,
+                    color: _calcCopied ? const Color(0xFFA3E635).withOpacity(0.5) : Colors.white.withOpacity(0.08),
+                    width: 1.0,
                   ),
-                  boxShadow: neuExtrudedShadows(distance: 2, blur: 5),
                 ),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
@@ -9878,10 +9532,9 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
           width: double.infinity,
           padding: const EdgeInsets.fromLTRB(18, 14, 18, 14),
           decoration: BoxDecoration(
-            color: _neuInputBg,
-            borderRadius: BorderRadius.circular(22),
-            boxShadow: neuRecessedShadows(),
-            border: Border.all(color: Colors.white.withOpacity(0.85), width: 1.4),
+            color: const Color(0xFF131A23),
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: Colors.white.withOpacity(0.10), width: 1.0),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.end,
@@ -9891,14 +9544,14 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                    padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2.5),
                     decoration: BoxDecoration(
-                      color: _neuCobalt.withOpacity(0.08),
+                      color: const Color(0xFF1F2D3D),
                       borderRadius: BorderRadius.circular(6),
                     ),
                     child: const Text(
                       'CALC • DEG',
-                      style: TextStyle(color: _neuCobalt, fontSize: 9.5, fontWeight: FontWeight.w900, letterSpacing: 0.8),
+                      style: TextStyle(color: Color(0xFF38BDF8), fontSize: 9.5, fontWeight: FontWeight.w800, letterSpacing: 0.8),
                     ),
                   ),
                   Expanded(
@@ -9925,8 +9578,8 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
                 alignment: Alignment.centerRight,
                 child: Text(
                   _calcDisplay,
-                  style: TextStyle(
-                    color: AppTheme.currentPrimary,
+                  style: const TextStyle(
+                    color: Color(0xFFF8FAFC),
                     fontSize: 38,
                     fontWeight: FontWeight.w900,
                     letterSpacing: -0.5,
@@ -10043,21 +9696,20 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
           decoration: BoxDecoration(
-            color: isHighlight ? _neuCobalt.withOpacity(0.08) : _neuBg,
+            color: isHighlight ? const Color(0xFF1F2D3D) : const Color(0xFF151C25),
             borderRadius: BorderRadius.circular(12),
             border: Border.all(
-              color: isHighlight ? _neuCobalt.withOpacity(0.4) : Colors.white,
-              width: 1.2,
+              color: isHighlight ? const Color(0xFF38BDF8).withOpacity(0.45) : Colors.white.withOpacity(0.08),
+              width: 1.0,
             ),
-            boxShadow: neuExtrudedShadows(distance: 2, blur: 5),
           ),
           child: Center(
             child: Text(
               label,
               style: TextStyle(
-                color: isHighlight ? _neuCobalt : _neuTextDark,
+                color: isHighlight ? const Color(0xFF38BDF8) : const Color(0xFFCBD5E1),
                 fontSize: 12,
-                fontWeight: FontWeight.w900,
+                fontWeight: FontWeight.w800,
               ),
             ),
           ),
@@ -10083,47 +9735,51 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
                 height: 52,
                 decoration: BoxDecoration(
                   gradient: isEqual
-                      ? LinearGradient(
-                          colors: [_neuCobalt, _neuCobaltDark],
+                      ? const LinearGradient(
+                          colors: [Color(0xFF2563EB), Color(0xFF1D4ED8)],
                           begin: Alignment.topLeft,
                           end: Alignment.bottomRight,
                         )
+                      : null,
+                  color: isEqual
+                      ? null
                       : (isClear
-                          ? LinearGradient(
-                              colors: [const Color(0xFFFEE2E2), _neuBg],
-                              begin: Alignment.topLeft,
-                              end: Alignment.bottomRight,
-                            )
-                          : null),
-                  color: isEqual || isClear ? null : _neuBg,
+                          ? const Color(0xFF2D191E)
+                          : (isOperator ? const Color(0xFF1F2D3D) : const Color(0xFF151C25))),
                   borderRadius: BorderRadius.circular(16),
                   border: Border.all(
-                    color: isEqual ? _neuCobalt : Colors.white,
-                    width: 1.2,
+                    color: isEqual
+                        ? Colors.white.withOpacity(0.22)
+                        : (isClear
+                            ? const Color(0xFFF87171).withOpacity(0.35)
+                            : (isOperator
+                                ? const Color(0xFF38BDF8).withOpacity(0.25)
+                                : Colors.white.withOpacity(0.08))),
+                    width: 1.0,
                   ),
                   boxShadow: isEqual
                       ? [
                           BoxShadow(
-                            color: _neuCobalt.withOpacity(0.45),
+                            color: const Color(0xFF2563EB).withOpacity(0.4),
                             blurRadius: 10,
                             offset: const Offset(0, 3),
                           ),
                         ]
-                      : neuExtrudedShadows(distance: 2.5, blur: 6),
+                      : const [],
                 ),
                 child: Center(
                   child: isBackspace
-                      ? const Icon(Icons.backspace_outlined, color: _neuTextMuted, size: 19)
+                      ? const Icon(Icons.backspace_outlined, color: Color(0xFF94A3B8), size: 19)
                       : Text(
                           key,
                           style: TextStyle(
                             color: isEqual
                                 ? Colors.white
                                 : (isClear
-                                    ? const Color(0xFFEF4444)
-                                    : (isOperator ? _neuCobalt : _neuTextDark)),
+                                    ? const Color(0xFFF87171)
+                                    : (isOperator ? const Color(0xFF38BDF8) : const Color(0xFFF8FAFC))),
                             fontSize: isOperator || isEqual ? 20 : 18.5,
-                            fontWeight: FontWeight.w900,
+                            fontWeight: FontWeight.w800,
                           ),
                         ),
                 ),

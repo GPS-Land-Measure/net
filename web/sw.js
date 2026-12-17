@@ -1,15 +1,21 @@
 // GPS Land Measure - Production Offline Service Worker (PWA)
-const CACHE_NAME = 'gps-land-measure-v7';
+const CACHE_NAME = 'gps-land-measure-v8';
 const TILE_CACHE_NAME = 'gps-map-tiles-v1';
 
 const CORE_ASSETS = [
   './',
   'index.html',
   'flutter_bootstrap.js',
+  'main.dart.js',
   'manifest.json',
   'favicon.png',
   'icons/Icon-192.png',
-  'icons/Icon-512.png'
+  'icons/Icon-512.png',
+  'assets/FontManifest.json',
+  'assets/AssetManifest.bin.json',
+  'assets/fonts/KantumruyPro.ttf',
+  'assets/fonts/KhmerUI.ttf',
+  'assets/fonts/KhmerUIb.ttf'
 ];
 
 // Install: Cache critical app shell assets
@@ -105,26 +111,26 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // 4. Local App Shell & JavaScript/WASM Engine (Network-First with Offline Cache Fallback)
+  // 4. Local App Shell & Assets (Cache-First + Background Refresh for instant Offline startup)
   event.respondWith(
     caches.open(CACHE_NAME).then((cache) => {
-      return fetch(request)
-        .then((networkResponse) => {
-          if (networkResponse && networkResponse.status === 200) {
-            cache.put(request, networkResponse.clone());
-          }
-          return networkResponse;
-        })
-        .catch(() => {
-          // Serve from cache even if query string differs (?v=...)
-          return cache.match(request, { ignoreSearch: true }).then((cachedResponse) => {
-            if (cachedResponse) return cachedResponse;
-            if (request.mode === 'navigate') {
-              return cache.match('index.html', { ignoreSearch: true }) || cache.match('./', { ignoreSearch: true });
+      return cache.match(request, { ignoreSearch: true }).then((cachedResponse) => {
+        const fetchPromise = fetch(request)
+          .then((networkResponse) => {
+            if (networkResponse && networkResponse.status === 200) {
+              cache.put(request, networkResponse.clone());
             }
-            return new Response('Offline', { status: 503 });
-          });
+            return networkResponse;
+          })
+          .catch(() => cachedResponse);
+
+        return cachedResponse || fetchPromise.catch(() => {
+          if (request.mode === 'navigate') {
+            return cache.match('index.html', { ignoreSearch: true }) || cache.match('./', { ignoreSearch: true });
+          }
+          return new Response('Offline', { status: 503 });
         });
+      });
     })
   );
 });
