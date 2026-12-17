@@ -1,3 +1,4 @@
+import 'dart:ui';
 import 'package:flutter/material.dart';
 import '../utils/app_theme.dart';
 
@@ -42,28 +43,23 @@ class MeasurementBottomSheet extends StatefulWidget {
 }
 
 class _MeasurementBottomSheetState extends State<MeasurementBottomSheet> {
-  // Neumorphic Soft UI Palette
-  static const Color _neuBg = Color(0xFFE8ECF2);
-  static const Color _neuInputBg = Color(0xFFDFE4EC);
-  static const Color _neuDarkShadow = Color(0xFFA6B4C9);
-  static const Color _neuLightShadow = Color(0xFFFFFFFF);
-  static const Color _neuCobalt = Color(0xFF1338BE);
-  static const Color _neuCobaltDark = Color(0xFF0D2888);
-  static const Color _neuYellow = Color(0xFFF7B731);
-  static const Color _neuTextDark = Color(0xFF1E2638);
-  static const Color _neuTextMuted = Color(0xFF6B7A90);
+  // Obsidian Slate Dark Palette
+  static const Color _neuBg = AppColors.surfaceCard;
+  static const Color _neuInputBg = AppColors.surfaceSubtle;
+  static const Color _neuDarkShadow = AppColors.borderDark;
+  static const Color _neuLightShadow = AppColors.borderDark;
+  static const Color _neuCobalt = AppColors.primaryBlue;
+  static const Color _neuCobaltDark = AppColors.primaryBlueDark;
+  static const Color _neuYellow = AppColors.gold;
+  static const Color _neuTextDark = AppColors.textPrimary;
+  static const Color _neuTextMuted = AppColors.textMuted;
 
   static List<BoxShadow> neuExtrudedShadows({double distance = 4, double blur = 10}) {
-    return [
+    return const [
       BoxShadow(
-        color: _neuDarkShadow.withOpacity(0.55),
-        offset: Offset(distance, distance),
-        blurRadius: blur,
-      ),
-      BoxShadow(
-        color: _neuLightShadow,
-        offset: Offset(-distance, -distance),
-        blurRadius: blur,
+        color: Color(0x33000000),
+        offset: Offset(0, 2),
+        blurRadius: 8,
       ),
     ];
   }
@@ -85,26 +81,18 @@ class _MeasurementBottomSheetState extends State<MeasurementBottomSheet> {
     final ha = widget.areaM2 / 10000;
     final estPrice = (widget.areaM2 * _pricePerM2).round();
 
-    return AnimatedContainer(
-      duration: const Duration(milliseconds: 240),
-      curve: Curves.easeOutCubic,
-      decoration: BoxDecoration(
-        color: _neuBg,
-        borderRadius: BorderRadius.circular(28),
-        border: Border.all(color: Colors.white, width: 1.6),
-        boxShadow: [
-          BoxShadow(
-            color: _neuDarkShadow.withOpacity(0.6),
-            blurRadius: 20,
-            offset: const Offset(0, 6),
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(26),
+      child: BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 240),
+          curve: Curves.easeOutCubic,
+          decoration: BoxDecoration(
+            color: const Color(0xC21D222B),
+            borderRadius: BorderRadius.circular(26),
+            border: Border.all(color: Colors.white.withOpacity(0.16), width: 1.0),
           ),
-          const BoxShadow(
-            color: _neuLightShadow,
-            blurRadius: 10,
-            offset: Offset(-2, -2),
-          ),
-        ],
-      ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -220,6 +208,8 @@ class _MeasurementBottomSheetState extends State<MeasurementBottomSheet> {
           ),
         ],
       ),
+        ),
+      ),
     );
   }
 
@@ -238,19 +228,19 @@ class _MeasurementBottomSheetState extends State<MeasurementBottomSheet> {
     if (hasArea) {
       primaryValue = _formatArea(widget.areaM2, _selectedUnit);
       secondaryText = '= ${are.toStringAsFixed(2)} អា  •  ${widget.areaM2.toStringAsFixed(1)} m²  •  ជុំវិញ ${widget.perimeterM.toStringAsFixed(1)}m';
-      primaryColor = const Color(0xFF047857);
+      primaryColor = const Color(0xFFA3E635);
     } else if (isLineOrDistance) {
       primaryValue = '${widget.perimeterM.toStringAsFixed(1)} ម៉ែត្រ';
       secondaryText = 'ប្រវែង ២ បង្គោល • ចុចថែមបង្គោលទី ៣ ដើម្បីចេញផ្ទៃដី';
-      primaryColor = const Color(0xFF0284C7);
+      primaryColor = const Color(0xFF38BDF8);
     } else if (widget.pointsCount == 1) {
       primaryValue = 'បង្គោលទី ១';
       secondaryText = 'ចុចដៅបង្គោលបន្ទាប់ដើម្បីវាស់ប្រវែង ឬផ្ទៃដី';
-      primaryColor = _neuCobalt;
+      primaryColor = const Color(0xFF38BDF8);
     } else {
       primaryValue = '០.០០ ហិកតា';
       secondaryText = 'មិនទាន់មានទិន្នន័យ (ចុចលើផែនទីដើម្បីវាស់)';
-      primaryColor = _neuTextMuted;
+      primaryColor = const Color(0xFFCBD5E1);
     }
 
     return Row(
@@ -263,24 +253,31 @@ class _MeasurementBottomSheetState extends State<MeasurementBottomSheet> {
             height: 44,
             decoration: BoxDecoration(
               gradient: hasArea
-                  ? const LinearGradient(colors: [Color(0xFF059669), Color(0xFF047857)])
+                  ? const LinearGradient(colors: [Color(0xFF10B981), Color(0xFF059669)])
                   : (isLineOrDistance
-                      ? const LinearGradient(colors: [Color(0xFF0284C7), Color(0xFF0369A1)])
+                      ? const LinearGradient(colors: [Color(0xFF2563EB), Color(0xFF1D4ED8)])
                       : null),
-              color: (hasArea || isLineOrDistance) ? null : _neuBg,
+              color: (hasArea || isLineOrDistance) ? null : Colors.white.withOpacity(0.08),
               shape: BoxShape.circle,
-              border: Border.all(color: Colors.white, width: 1.5),
+              border: Border.all(
+                color: (hasArea || isLineOrDistance)
+                    ? Colors.white.withOpacity(0.22)
+                    : Colors.white.withOpacity(0.14),
+                width: 1.0,
+              ),
               boxShadow: [
                 if (hasArea || isLineOrDistance)
-                  BoxShadow(color: (hasArea ? const Color(0xFF059669) : const Color(0xFF0284C7)).withOpacity(0.4), blurRadius: 10, offset: const Offset(0, 3))
-                else
-                  ...neuExtrudedShadows(distance: 2.5, blur: 6),
+                  BoxShadow(
+                    color: (hasArea ? const Color(0xFF10B981) : const Color(0xFF2563EB)).withOpacity(0.35),
+                    blurRadius: 10,
+                    offset: const Offset(0, 3),
+                  ),
               ],
             ),
             child: Icon(
               hasArea ? Icons.landscape_rounded : Icons.straighten_rounded,
-              color: (hasArea || isLineOrDistance) ? Colors.white : _neuCobalt,
-              size: 22,
+              color: (hasArea || isLineOrDistance) ? Colors.white : const Color(0xFF38BDF8),
+              size: 21,
             ),
           ),
         ),
@@ -314,21 +311,27 @@ class _MeasurementBottomSheetState extends State<MeasurementBottomSheet> {
                     ),
                     const SizedBox(width: 6),
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2.5),
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2.5),
                       decoration: BoxDecoration(
                         color: hasArea
-                            ? const Color(0xFF10B981).withOpacity(0.15)
-                            : (isLineOrDistance ? const Color(0xFF0284C7).withOpacity(0.15) : _neuInputBg),
+                            ? const Color(0xFF10B981).withOpacity(0.18)
+                            : Colors.white.withOpacity(0.08),
                         borderRadius: BorderRadius.circular(8),
+                        border: Border.all(
+                          color: hasArea
+                              ? const Color(0xFFA3E635).withOpacity(0.35)
+                              : Colors.white.withOpacity(0.10),
+                          width: 0.8,
+                        ),
                       ),
                       child: Text(
                         '${widget.pointsCount} បង្គោល',
                         style: TextStyle(
                           color: hasArea
-                              ? const Color(0xFF047857)
-                              : (isLineOrDistance ? const Color(0xFF0284C7) : _neuCobalt),
+                              ? const Color(0xFFA3E635)
+                              : const Color(0xFF38BDF8),
                           fontSize: 10.5,
-                          fontWeight: FontWeight.w900,
+                          fontWeight: FontWeight.w800,
                         ),
                       ),
                     ),
@@ -356,14 +359,13 @@ class _MeasurementBottomSheetState extends State<MeasurementBottomSheet> {
             width: 36,
             height: 36,
             decoration: BoxDecoration(
-              color: _neuBg,
+              color: Colors.white.withOpacity(0.07),
               shape: BoxShape.circle,
-              border: Border.all(color: Colors.white, width: 1.2),
-              boxShadow: neuExtrudedShadows(distance: 2, blur: 5),
+              border: Border.all(color: Colors.white.withOpacity(0.12), width: 1.0),
             ),
             child: const Icon(
               Icons.delete_outline_rounded,
-              color: Color(0xFFEF4444),
+              color: Color(0xFFF87171),
               size: 18,
             ),
           ),
@@ -378,18 +380,20 @@ class _MeasurementBottomSheetState extends State<MeasurementBottomSheet> {
             padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 8),
             decoration: BoxDecoration(
               gradient: widget.canSave
-                  ? LinearGradient(colors: [AppTheme.currentPrimary, AppTheme.currentPrimaryDark])
+                  ? const LinearGradient(colors: [Color(0xFF2563EB), Color(0xFF1D4ED8)])
                   : null,
-              color: widget.canSave ? null : _neuInputBg,
+              color: widget.canSave ? null : Colors.white.withOpacity(0.07),
               borderRadius: BorderRadius.circular(16),
               border: Border.all(
-                color: widget.canSave ? Colors.white : Colors.white.withOpacity(0.5),
-                width: 1.2,
+                color: widget.canSave
+                    ? Colors.white.withOpacity(0.22)
+                    : Colors.white.withOpacity(0.12),
+                width: 1.0,
               ),
               boxShadow: widget.canSave
                   ? [
                       BoxShadow(
-                        color: AppTheme.currentPrimary.withOpacity(0.4),
+                        color: const Color(0xFF2563EB).withOpacity(0.4),
                         blurRadius: 10,
                         offset: const Offset(0, 3),
                       ),
@@ -401,7 +405,7 @@ class _MeasurementBottomSheetState extends State<MeasurementBottomSheet> {
               children: [
                 Icon(
                   Icons.bookmark_added_rounded,
-                  color: widget.canSave ? _neuYellow : _neuTextMuted,
+                  color: widget.canSave ? const Color(0xFFA3E635) : const Color(0xFF94A3B8),
                   size: 15,
                 ),
                 const SizedBox(width: 4),
@@ -464,7 +468,7 @@ class _MeasurementBottomSheetState extends State<MeasurementBottomSheet> {
               decoration: BoxDecoration(
                 color: _neuBg,
                 borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: Colors.white, width: 1.2),
+                border: Border.all(color: AppColors.borderDark, width: 1.2),
                 boxShadow: neuExtrudedShadows(distance: 2, blur: 5),
               ),
               child: DropdownButtonHideUnderline(
@@ -668,7 +672,7 @@ class _MeasurementBottomSheetState extends State<MeasurementBottomSheet> {
                       decoration: BoxDecoration(
                         color: _neuBg,
                         borderRadius: BorderRadius.circular(8),
-                        border: Border.all(color: Colors.white, width: 1),
+                        border: Border.all(color: AppColors.borderDark, width: 1),
                       ),
                       child: Text(
                         'ជ្រុង ${idx + 1}-${nextIdx + 1}: ${entry.value.toStringAsFixed(1)}m',
@@ -685,56 +689,6 @@ class _MeasurementBottomSheetState extends State<MeasurementBottomSheet> {
             ),
           ),
         ],
-
-        // ── Price Presets Row ──
-        const SizedBox(height: 10),
-        Row(
-          children: [
-            const Text(
-              'តម្លៃក្នុង 1 m²:',
-              style: TextStyle(color: _neuTextMuted, fontSize: 11, fontWeight: FontWeight.bold),
-            ),
-            const SizedBox(width: 6),
-            Expanded(
-              child: SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                child: Row(
-                  children: [30.0, 50.0, 80.0, 120.0, 200.0, 350.0].map((p) {
-                    final isSel = _pricePerM2 == p;
-                    return Padding(
-                      padding: const EdgeInsets.only(right: 6),
-                      child: GestureDetector(
-                        onTap: () => setState(() => _pricePerM2 = p),
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-                          decoration: BoxDecoration(
-                            gradient: isSel
-                                ? LinearGradient(colors: [_neuCobalt, _neuCobaltDark])
-                                : null,
-                            color: isSel ? null : _neuBg,
-                            borderRadius: BorderRadius.circular(10),
-                            border: Border.all(
-                              color: isSel ? Colors.white : Colors.white.withOpacity(0.9),
-                              width: 1,
-                            ),
-                          ),
-                          child: Text(
-                            '\$${p.toInt()}',
-                            style: TextStyle(
-                              color: isSel ? Colors.white : _neuTextDark,
-                              fontSize: 10.5,
-                              fontWeight: isSel ? FontWeight.w900 : FontWeight.bold,
-                            ),
-                          ),
-                        ),
-                      ),
-                    );
-                  }).toList(),
-                ),
-              ),
-            ),
-          ],
-        ),
       ],
     );
   }

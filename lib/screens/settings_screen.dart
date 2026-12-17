@@ -20,44 +20,28 @@ class SettingsScreen extends StatefulWidget {
 }
 
 class _SettingsScreenState extends State<SettingsScreen> {
-  // Neumorphic Soft UI Palette
-  static const Color _neuBg = Color(0xFFE8ECF2);
-  static const Color _neuInputBg = Color(0xFFDFE4EC);
-  static const Color _neuDarkShadow = Color(0xFFA6B4C9);
-  static const Color _neuLightShadow = Color(0xFFFFFFFF);
-  static const Color _neuCobalt = Color(0xFF1338BE);
-  static const Color _neuCobaltDark = Color(0xFF0D2888);
-  static const Color _neuYellow = Color(0xFFF7B731);
-  static const Color _neuTextDark = Color(0xFF1E2638);
-  static const Color _neuTextMuted = Color(0xFF6B7A90);
+  // Obsidian Slate Dark Palette
+  static const Color _neuBg = AppColors.surfaceCard;
+  static const Color _neuInputBg = AppColors.surfaceSubtle;
+  static const Color _neuDarkShadow = AppColors.borderDark;
+  static const Color _neuLightShadow = AppColors.borderDark;
+  static const Color _neuCobalt = AppColors.primaryBlue;
+  static const Color _neuCobaltDark = AppColors.primaryBlueDark;
+  static const Color _neuYellow = AppColors.gold;
+  static const Color _neuTextDark = AppColors.textPrimary;
+  static const Color _neuTextMuted = AppColors.textMuted;
 
   static List<BoxShadow> neuExtrudedShadows({double distance = 4, double blur = 10}) {
-    return [
+    return const [
       BoxShadow(
-        color: _neuDarkShadow.withOpacity(0.55),
-        offset: Offset(distance, distance),
-        blurRadius: blur,
-      ),
-      BoxShadow(
-        color: _neuLightShadow,
-        offset: Offset(-distance, -distance),
-        blurRadius: blur,
+        color: Color(0x33000000),
+        offset: Offset(0, 2),
+        blurRadius: 8,
       ),
     ];
   }
 
-  static List<BoxShadow> neuRecessedShadows() => [
-        BoxShadow(
-          color: _neuDarkShadow.withOpacity(0.55),
-          offset: const Offset(1.5, 1.5),
-          blurRadius: 4,
-        ),
-        const BoxShadow(
-          color: _neuLightShadow,
-          offset: Offset(-1.5, -1.5),
-          blurRadius: 4,
-        ),
-      ];
+  static List<BoxShadow> neuRecessedShadows() => const [];
 
   // User Profile
   String _userName = 'Ny PhaNetz';
@@ -261,7 +245,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           decoration: BoxDecoration(
                             color: _neuBg,
                             shape: BoxShape.circle,
-                            border: Border.all(color: Colors.white, width: 1.2),
+                            border: Border.all(color: AppColors.borderDark, width: 1.2),
                             boxShadow: neuExtrudedShadows(distance: 2, blur: 4),
                           ),
                           child: const Icon(Icons.close_rounded, color: _neuTextMuted, size: 18),
@@ -282,7 +266,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           decoration: BoxDecoration(
                             color: _neuBg,
                             shape: BoxShape.circle,
-                            border: Border.all(color: Colors.white, width: 2),
+                            border: Border.all(color: AppColors.borderDark, width: 2),
                             boxShadow: neuExtrudedShadows(distance: 4, blur: 10),
                           ),
                           child: Container(
@@ -368,7 +352,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                   decoration: BoxDecoration(
                                     color: isSel ? _neuCobalt : _neuBg,
                                     borderRadius: BorderRadius.circular(14),
-                                    border: Border.all(color: Colors.white, width: 1.2),
+                                    border: Border.all(color: AppColors.borderDark, width: 1.2),
                                     boxShadow: isSel
                                         ? [
                                             BoxShadow(
@@ -511,7 +495,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             decoration: BoxDecoration(
                               color: _neuBg,
                               borderRadius: BorderRadius.circular(16),
-                              border: Border.all(color: Colors.white, width: 1.2),
+                              border: Border.all(color: AppColors.borderDark, width: 1.2),
                               boxShadow: neuExtrudedShadows(distance: 2, blur: 5),
                             ),
                             child: const Center(
@@ -702,7 +686,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         decoration: BoxDecoration(
           color: _neuBg,
           borderRadius: const BorderRadius.vertical(top: Radius.circular(32)),
-          border: Border.all(color: Colors.white, width: 1.5),
+          border: Border.all(color: AppColors.borderDark, width: 1.5),
           boxShadow: neuExtrudedShadows(distance: 8, blur: 24),
         ),
         child: Column(
@@ -743,7 +727,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     decoration: BoxDecoration(
                       color: _neuBg,
                       shape: BoxShape.circle,
-                      border: Border.all(color: Colors.white, width: 1.2),
+                      border: Border.all(color: AppColors.borderDark, width: 1.2),
                       boxShadow: neuExtrudedShadows(distance: 2, blur: 4),
                     ),
                     child: const Icon(Icons.close_rounded, color: _neuTextMuted, size: 18),
@@ -816,7 +800,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       decoration: BoxDecoration(
         color: _neuBg,
         borderRadius: BorderRadius.circular(22),
-        border: Border.all(color: Colors.white, width: 1.5),
+        border: Border.all(color: AppColors.borderDark, width: 1.5),
         boxShadow: neuExtrudedShadows(distance: 3, blur: 8),
       ),
       child: Column(
@@ -862,18 +846,18 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   static const List<Map<String, dynamic>> _boundaryColorPalettes = [
     {
-      'name': 'ខៀវរាជ (Cobalt Blue)',
-      'color': Color(0xFF1338BE),
-      'tag': 'ស្តង់ដារប្លង់សុរិយោដី',
-      'desc': 'ពណ៌ផ្លូវការ ច្បាស់ និងសុក្រឹតភាពខ្ពស់',
-      'icon': Icons.verified_rounded,
-    },
-    {
       'name': 'បៃតងត្បូង (Emerald Green)',
       'color': Color(0xFF059669),
       'tag': 'ដីចំការ & កសិកម្ម',
       'desc': 'ស្រាលស្រទន់ ស័ក្តិសមជាមួយដីស្រែចំការ',
       'icon': Icons.eco_rounded,
+    },
+    {
+      'name': 'ខៀវរាជ (Cobalt Blue)',
+      'color': Color(0xFF1338BE),
+      'tag': 'ស្តង់ដារប្លង់សុរិយោដី',
+      'desc': 'ពណ៌ផ្លូវការ ច្បាស់ និងសុក្រឹតភាពខ្ពស់',
+      'icon': Icons.verified_rounded,
     },
     {
       'name': 'ទឹកក្រូចមាស (Golden Amber)',
@@ -919,16 +903,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     },
   ];
 
-  Color _getColorFromName(String name) {
-    if (name.contains('បៃតង')) return const Color(0xFF059669);
-    if (name.contains('ទឹកក្រូច') || name.contains('មាស')) return const Color(0xFFD97706);
-    if (name.contains('ផ្កាឈូក')) return const Color(0xFFEC4899);
-    if (name.contains('ក្រហម')) return const Color(0xFFDC2626);
-    if (name.contains('ស្វាយ')) return const Color(0xFF7C3AED);
-    if (name.contains('ផ្ទៃមេឃ') || name.contains('Cyan')) return const Color(0xFF0284C7);
-    if (name.contains('លឿង')) return const Color(0xFFEAB308);
-    return const Color(0xFF1338BE);
-  }
+  Color _getColorFromName(String name) => AppTheme.getColor(name);
 
   Widget _buildColorPickerTile() {
     final currentColor = _getColorFromName(_boundaryColorName);
@@ -945,7 +920,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               decoration: BoxDecoration(
                 color: _neuBg,
                 shape: BoxShape.circle,
-                border: Border.all(color: Colors.white, width: 1.2),
+                border: Border.all(color: AppColors.borderDark, width: 1.2),
                 boxShadow: neuExtrudedShadows(distance: 2, blur: 5),
               ),
               child: Center(
@@ -955,7 +930,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   decoration: BoxDecoration(
                     color: currentColor,
                     shape: BoxShape.circle,
-                    border: Border.all(color: Colors.white, width: 1.5),
+                    border: Border.all(color: AppColors.borderDark, width: 1.5),
                     boxShadow: [
                       BoxShadow(
                         color: currentColor.withOpacity(0.5),
@@ -1018,7 +993,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               decoration: BoxDecoration(
                 color: _neuInputBg,
                 borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: Colors.white, width: 1.2),
+                border: Border.all(color: AppColors.borderDark, width: 1.2),
                 boxShadow: [
                   BoxShadow(
                     color: _neuDarkShadow.withOpacity(0.25),
@@ -1156,7 +1131,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           decoration: BoxDecoration(
                             color: _neuBg,
                             shape: BoxShape.circle,
-                            border: Border.all(color: Colors.white, width: 1.2),
+                            border: Border.all(color: AppColors.borderDark, width: 1.2),
                             boxShadow: neuExtrudedShadows(distance: 2, blur: 4),
                           ),
                           child: const Icon(Icons.close_rounded, color: _neuTextMuted, size: 18),
@@ -1541,7 +1516,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           decoration: BoxDecoration(
             color: _neuBg,
             borderRadius: BorderRadius.circular(28),
-            border: Border.all(color: Colors.white, width: 1.5),
+            border: Border.all(color: AppColors.borderDark, width: 1.5),
             boxShadow: neuExtrudedShadows(distance: 6, blur: 20),
           ),
           child: Column(
@@ -1553,7 +1528,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 decoration: BoxDecoration(
                   color: _neuBg,
                   shape: BoxShape.circle,
-                  border: Border.all(color: Colors.white, width: 1.5),
+                  border: Border.all(color: AppColors.borderDark, width: 1.5),
                   boxShadow: neuExtrudedShadows(distance: 2.5, blur: 6),
                 ),
                 child: Icon(Icons.cleaning_services_rounded, color: _neuCobalt, size: 24),
@@ -1580,7 +1555,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         decoration: BoxDecoration(
                           color: _neuBg,
                           borderRadius: BorderRadius.circular(14),
-                          border: Border.all(color: Colors.white, width: 1),
+                          border: Border.all(color: AppColors.borderDark, width: 1),
                           boxShadow: neuExtrudedShadows(distance: 2, blur: 5),
                         ),
                         child: const Center(
@@ -1632,7 +1607,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           decoration: BoxDecoration(
             color: _neuBg,
             borderRadius: BorderRadius.circular(28),
-            border: Border.all(color: Colors.white, width: 1.5),
+            border: Border.all(color: AppColors.borderDark, width: 1.5),
             boxShadow: neuExtrudedShadows(distance: 8, blur: 24),
           ),
           child: Column(
@@ -1644,7 +1619,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 decoration: BoxDecoration(
                   color: _neuBg,
                   shape: BoxShape.circle,
-                  border: Border.all(color: Colors.white, width: 1.5),
+                  border: Border.all(color: AppColors.borderDark, width: 1.5),
                   boxShadow: neuExtrudedShadows(distance: 3, blur: 8),
                 ),
                 child: const Icon(Icons.logout_rounded, color: Color(0xFFEF4444), size: 28),
@@ -1675,7 +1650,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         decoration: BoxDecoration(
                           color: _neuBg,
                           borderRadius: BorderRadius.circular(16),
-                          border: Border.all(color: Colors.white, width: 1.2),
+                          border: Border.all(color: AppColors.borderDark, width: 1.2),
                           boxShadow: neuExtrudedShadows(distance: 2.5, blur: 6),
                         ),
                         child: const Center(
@@ -1740,7 +1715,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: _neuBg,
+      backgroundColor: AppColors.bgDark,
       body: SafeArea(
         child: CustomScrollView(
           physics: const BouncingScrollPhysics(),
@@ -1768,7 +1743,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             decoration: BoxDecoration(
                               color: _neuBg,
                               shape: BoxShape.circle,
-                              border: Border.all(color: Colors.white, width: 1.5),
+                              border: Border.all(color: AppColors.borderDark, width: 1.5),
                               boxShadow: neuExtrudedShadows(distance: 2.5, blur: 6),
                             ),
                             child: const Icon(
@@ -1808,7 +1783,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       decoration: BoxDecoration(
                         color: _neuBg,
                         borderRadius: BorderRadius.circular(16),
-                        border: Border.all(color: Colors.white, width: 1.2),
+                        border: Border.all(color: AppColors.borderDark, width: 1.2),
                         boxShadow: neuExtrudedShadows(distance: 2, blur: 5),
                       ),
                       child: Row(
@@ -2046,7 +2021,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           decoration: BoxDecoration(
                             color: _neuBg,
                             shape: BoxShape.circle,
-                            border: Border.all(color: Colors.white, width: 1.2),
+                            border: Border.all(color: AppColors.borderDark, width: 1.2),
                             boxShadow: neuExtrudedShadows(distance: 2, blur: 5),
                           ),
                           child: const Icon(Icons.cloud_sync_rounded, color: _neuCobalt, size: 20),
@@ -2113,7 +2088,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           decoration: BoxDecoration(
                             color: _neuBg,
                             shape: BoxShape.circle,
-                            border: Border.all(color: Colors.white, width: 1.2),
+                            border: Border.all(color: AppColors.borderDark, width: 1.2),
                             boxShadow: neuExtrudedShadows(distance: 2, blur: 5),
                           ),
                           child: const Icon(Icons.cleaning_services_rounded, color: _neuCobalt, size: 20),
@@ -2149,7 +2124,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             decoration: BoxDecoration(
                               color: _neuInputBg,
                               borderRadius: BorderRadius.circular(12),
-                              border: Border.all(color: Colors.white, width: 1),
+                              border: Border.all(color: AppColors.borderDark, width: 1),
                             ),
                             child: const Text(
                               'Clear',
@@ -2203,7 +2178,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   decoration: BoxDecoration(
                     color: _neuBg,
                     borderRadius: BorderRadius.circular(24),
-                    border: Border.all(color: Colors.white, width: 1.6),
+                    border: Border.all(color: AppColors.borderDark, width: 1.6),
                     boxShadow: neuExtrudedShadows(distance: 3.5, blur: 10),
                   ),
                   child: Row(
@@ -2216,7 +2191,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         decoration: BoxDecoration(
                           color: _neuBg,
                           borderRadius: BorderRadius.circular(18),
-                          border: Border.all(color: Colors.white, width: 1.5),
+                          border: Border.all(color: AppColors.borderDark, width: 1.5),
                           boxShadow: neuExtrudedShadows(distance: 3, blur: 8),
                         ),
                         child: ClipRRect(
@@ -2334,7 +2309,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         decoration: BoxDecoration(
           color: _neuBg,
           borderRadius: BorderRadius.circular(26),
-          border: Border.all(color: Colors.white, width: 1.6),
+          border: Border.all(color: AppColors.borderDark, width: 1.6),
           boxShadow: neuExtrudedShadows(distance: 4, blur: 14),
         ),
         child: Row(
@@ -2350,7 +2325,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   decoration: BoxDecoration(
                     color: _neuBg,
                     shape: BoxShape.circle,
-                    border: Border.all(color: Colors.white, width: 2),
+                    border: Border.all(color: AppColors.borderDark, width: 2),
                     boxShadow: neuExtrudedShadows(distance: 3, blur: 7),
                   ),
                   child: Container(
@@ -2379,7 +2354,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     decoration: BoxDecoration(
                       color: _neuBg,
                       shape: BoxShape.circle,
-                      border: Border.all(color: Colors.white, width: 1.2),
+                      border: Border.all(color: AppColors.borderDark, width: 1.2),
                       boxShadow: neuExtrudedShadows(distance: 1.5, blur: 4),
                     ),
                     child: const Icon(Icons.edit_rounded, color: _neuCobalt, size: 12),
@@ -2484,7 +2459,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 decoration: BoxDecoration(
                   color: _neuBg,
                   shape: BoxShape.circle,
-                  border: Border.all(color: Colors.white, width: 1.2),
+                  border: Border.all(color: AppColors.borderDark, width: 1.2),
                   boxShadow: neuExtrudedShadows(distance: 2, blur: 5),
                 ),
                 child: Icon(
@@ -2572,7 +2547,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       decoration: BoxDecoration(
         color: _neuBg,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: Colors.white, width: 1.2),
+        border: Border.all(color: AppColors.borderDark, width: 1.2),
         boxShadow: neuExtrudedShadows(distance: 2.5, blur: 6),
       ),
       child: Column(
@@ -2630,7 +2605,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       decoration: BoxDecoration(
         color: _neuBg,
         borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: Colors.white, width: 1.5),
+        border: Border.all(color: AppColors.borderDark, width: 1.5),
         boxShadow: neuExtrudedShadows(distance: 3.5, blur: 10),
       ),
       child: Column(children: children),
@@ -2664,7 +2639,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             decoration: BoxDecoration(
               color: _neuBg,
               shape: BoxShape.circle,
-              border: Border.all(color: Colors.white, width: 1.2),
+              border: Border.all(color: AppColors.borderDark, width: 1.2),
               boxShadow: neuExtrudedShadows(distance: 2, blur: 5),
             ),
             child: Icon(icon, color: activeTheme, size: 19),
@@ -2741,7 +2716,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             decoration: BoxDecoration(
               color: _neuBg,
               shape: BoxShape.circle,
-              border: Border.all(color: Colors.white, width: 1.2),
+              border: Border.all(color: AppColors.borderDark, width: 1.2),
               boxShadow: neuExtrudedShadows(distance: 2, blur: 5),
             ),
             child: Icon(icon, color: activeTheme, size: 19),
@@ -2780,7 +2755,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               decoration: BoxDecoration(
                 color: value ? activeTheme : _neuInputBg,
                 borderRadius: BorderRadius.circular(15),
-                border: Border.all(color: Colors.white, width: 1),
+                border: Border.all(color: AppColors.borderDark, width: 1),
                 boxShadow: value
                     ? [
                         BoxShadow(
@@ -2843,7 +2818,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               decoration: BoxDecoration(
                 color: _neuBg,
                 shape: BoxShape.circle,
-                border: Border.all(color: Colors.white, width: 1.2),
+                border: Border.all(color: AppColors.borderDark, width: 1.2),
                 boxShadow: neuExtrudedShadows(distance: 2, blur: 5),
               ),
               child: Icon(icon, color: iconColor, size: 19),

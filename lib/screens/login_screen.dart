@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'home_screen.dart';
+import '../utils/app_theme.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -34,42 +35,26 @@ class _LoginScreenState extends State<LoginScreen>
   bool _isGoogleLoading = false;
   String? _errorMessage;
 
-  // ── NEUMORPHIC SOFT UI PALETTE (Matches user's reference image) ──
-  static const Color _neuBg = Color(0xFFE8ECF2); // Soft ceramic matte background
-  static const Color _neuLightShadow = Color(0xFFFFFFFF); // Top-left highlight
-  static const Color _neuDarkShadow = Color(0xFFBCC7D6); // Bottom-right shadow
-  static const Color _neuCobalt = Color(0xFF1338BE); // Deep Royal Cobalt Blue
-  static const Color _neuCobaltDark = Color(0xFF0D2888);
-  static const Color _neuYellow = Color(0xFFF7B731); // Warm Honey Yellow
-  static const Color _neuTextDark = Color(0xFF1E2638); // Deep charcoal
-  static const Color _neuTextMuted = Color(0xFF6B7A90); // Muted secondary text
-  static const Color _neuInputBg = Color(0xFFDFE4EC); // Recessed input background
+  // ── OBSIDIAN SLATE DARK PALETTE (Matching User Dark Reference) ──
+  static const Color _neuBg = AppColors.surfaceCard;
+  static const Color _neuLightShadow = AppColors.borderDark;
+  static const Color _neuDarkShadow = AppColors.borderDark;
+  static const Color _neuCobalt = AppColors.primaryBlue;
+  static const Color _neuCobaltDark = AppColors.primaryBlueDark;
+  static const Color _neuYellow = AppColors.gold;
+  static const Color _neuTextDark = AppColors.textPrimary;
+  static const Color _neuTextMuted = AppColors.textMuted;
+  static const Color _neuInputBg = AppColors.surfaceSubtle;
 
-  static List<BoxShadow> neuExtrudedShadows({double distance = 6, double blur = 14}) => [
-        const BoxShadow(
-          color: _neuLightShadow,
-          offset: Offset(-5, -5),
-          blurRadius: 12,
-        ),
+  static List<BoxShadow> neuExtrudedShadows({double distance = 6, double blur = 14}) => const [
         BoxShadow(
-          color: _neuDarkShadow.withOpacity(0.85),
-          offset: const Offset(5, 5),
-          blurRadius: 12,
+          color: Color(0x33000000),
+          offset: Offset(0, 2),
+          blurRadius: 8,
         ),
       ];
 
-  static List<BoxShadow> neuRecessedShadows() => [
-        BoxShadow(
-          color: _neuDarkShadow.withOpacity(0.55),
-          offset: const Offset(2, 2),
-          blurRadius: 5,
-        ),
-        const BoxShadow(
-          color: _neuLightShadow,
-          offset: Offset(-2, -2),
-          blurRadius: 5,
-        ),
-      ];
+  static List<BoxShadow> neuRecessedShadows() => const [];
 
   String _lastGmailAccount = '';
   String _lastGmailName = '';
@@ -691,46 +676,9 @@ class _LoginScreenState extends State<LoginScreen>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: _neuBg,
+      backgroundColor: AppColors.bgDark,
       body: Stack(
         children: [
-          // ── Soft Neumorphic Ambient Highlights ─────────────────
-          Positioned(
-            top: -60,
-            right: -60,
-            child: Container(
-              width: 240,
-              height: 240,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                gradient: RadialGradient(
-                  colors: [
-                    _neuLightShadow.withOpacity(0.8),
-                    _neuBg.withOpacity(0.1),
-                    Colors.transparent,
-                  ],
-                ),
-              ),
-            ),
-          ),
-          Positioned(
-            bottom: -60,
-            left: -60,
-            child: Container(
-              width: 260,
-              height: 260,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                gradient: RadialGradient(
-                  colors: [
-                    _neuDarkShadow.withOpacity(0.35),
-                    _neuBg.withOpacity(0.1),
-                    Colors.transparent,
-                  ],
-                ),
-              ),
-            ),
-          ),
 
           // ── Main Scroll View ──────────────────────────────────
           SafeArea(
@@ -813,7 +761,7 @@ class _LoginScreenState extends State<LoginScreen>
           decoration: BoxDecoration(
             color: _neuBg,
             borderRadius: BorderRadius.circular(32),
-            border: Border.all(color: Colors.white, width: 2),
+            border: Border.all(color: AppColors.borderDark, width: 2),
             boxShadow: neuExtrudedShadows(distance: 8, blur: 22),
           ),
           child: ClipRRect(
@@ -900,7 +848,7 @@ class _LoginScreenState extends State<LoginScreen>
         color: _neuBg,
         borderRadius: BorderRadius.circular(28),
         boxShadow: neuExtrudedShadows(distance: 8, blur: 22),
-        border: Border.all(color: Colors.white, width: 1.4),
+        border: Border.all(color: AppColors.borderDark, width: 1.4),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -932,7 +880,7 @@ class _LoginScreenState extends State<LoginScreen>
                         color: !_isRegister ? _neuBg : Colors.transparent,
                         borderRadius: BorderRadius.circular(20),
                         boxShadow: !_isRegister ? neuExtrudedShadows(distance: 3, blur: 8) : null,
-                        border: !_isRegister ? Border.all(color: Colors.white, width: 1.2) : null,
+                        border: !_isRegister ? Border.all(color: AppColors.borderDark, width: 1.2) : null,
                       ),
                       child: Center(
                         child: Row(
@@ -974,7 +922,7 @@ class _LoginScreenState extends State<LoginScreen>
                         color: _isRegister ? _neuBg : Colors.transparent,
                         borderRadius: BorderRadius.circular(20),
                         boxShadow: _isRegister ? neuExtrudedShadows(distance: 3, blur: 8) : null,
-                        border: _isRegister ? Border.all(color: Colors.white, width: 1.2) : null,
+                        border: _isRegister ? Border.all(color: AppColors.borderDark, width: 1.2) : null,
                       ),
                       child: Center(
                         child: Row(
@@ -1701,7 +1649,7 @@ class _LoginScreenState extends State<LoginScreen>
           color: _neuBg,
           borderRadius: BorderRadius.circular(22),
           boxShadow: neuExtrudedShadows(distance: 5, blur: 14),
-          border: Border.all(color: Colors.white, width: 1.2),
+          border: Border.all(color: AppColors.borderDark, width: 1.2),
         ),
         child: Center(
           child: _isGoogleLoading

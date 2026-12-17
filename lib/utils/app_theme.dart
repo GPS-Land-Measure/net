@@ -3,8 +3,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 class AppTheme {
   // ValueNotifier so any widget, screen, or bottom navigation bar can reactively re-render
-  static final ValueNotifier<Color> primaryColor = ValueNotifier<Color>(const Color(0xFF1338BE));
-  static final ValueNotifier<Color> primaryDarkColor = ValueNotifier<Color>(const Color(0xFF0D2888));
+  static final ValueNotifier<Color> primaryColor = ValueNotifier<Color>(const Color(0xFF2563EB));
+  static final ValueNotifier<Color> primaryDarkColor = ValueNotifier<Color>(const Color(0xFF1D4ED8));
   static final ValueNotifier<String> colorThemeName = ValueNotifier<String>('ខៀវរាជ (Cobalt Blue)');
 
   static Color get currentPrimary => primaryColor.value;
@@ -12,25 +12,25 @@ class AppTheme {
   static String get currentThemeName => colorThemeName.value;
 
   static Color getColor(String name) {
-    if (name.contains('បៃតង')) return const Color(0xFF059669); // Emerald Green
-    if (name.contains('ទឹកក្រូច') || name.contains('មាស')) return const Color(0xFFD97706); // Golden Amber
+    if (name.contains('បៃតង')) return const Color(0xFF10B981); // Emerald Green
+    if (name.contains('ទឹកក្រូច') || name.contains('មាស')) return const Color(0xFFF59E0B); // Golden Amber
     if (name.contains('ផ្កាឈូក')) return const Color(0xFFEC4899); // Rose Pink
-    if (name.contains('ក្រហម')) return const Color(0xFFDC2626); // Ruby Red
-    if (name.contains('ស្វាយ')) return const Color(0xFF7C3AED); // Royal Purple
-    if (name.contains('ផ្ទៃមេឃ') || name.contains('Cyan')) return const Color(0xFF0284C7); // Cyan Sky
+    if (name.contains('ក្រហម')) return const Color(0xFFEF4444); // Ruby Red
+    if (name.contains('ស្វាយ')) return const Color(0xFF8B5CF6); // Royal Purple
+    if (name.contains('ផ្ទៃមេឃ') || name.contains('Cyan')) return const Color(0xFF0EA5E9); // Cyan Sky
     if (name.contains('លឿង')) return const Color(0xFFEAB308); // Electric Yellow
-    return const Color(0xFF1338BE); // Cobalt Blue
+    return const Color(0xFF2563EB); // Modern Obsidian Blue (Default)
   }
 
   static Color getDarkColor(String name) {
-    if (name.contains('បៃតង')) return const Color(0xFF047857);
-    if (name.contains('ទឹកក្រូច') || name.contains('មាស')) return const Color(0xFFB45309);
+    if (name.contains('បៃតង')) return const Color(0xFF059669);
+    if (name.contains('ទឹកក្រូច') || name.contains('មាស')) return const Color(0xFFD97706);
     if (name.contains('ផ្កាឈូក')) return const Color(0xFFBE185D);
-    if (name.contains('ក្រហម')) return const Color(0xFFB91C1C);
-    if (name.contains('ស្វាយ')) return const Color(0xFF6D28D9);
-    if (name.contains('ផ្ទៃមេឃ') || name.contains('Cyan')) return const Color(0xFF0369A1);
+    if (name.contains('ក្រហម')) return const Color(0xFFDC2626);
+    if (name.contains('ស្វាយ')) return const Color(0xFF7C3AED);
+    if (name.contains('ផ្ទៃមេឃ') || name.contains('Cyan')) return const Color(0xFF0284C7);
     if (name.contains('លឿង')) return const Color(0xFFCA8A04);
-    return const Color(0xFF0D2888);
+    return const Color(0xFF1D4ED8);
   }
 
   static Future<void> setTheme(String name) async {
@@ -54,63 +54,75 @@ class AppTheme {
   }
 }
 
+/// Obsidian Slate Dark Palette (Matching user's dark UI reference)
 class AppColors {
-  // Deep Night & Dark Purple Backgrounds
-  static const Color bgDark = Color(0xFF0C0D19);
-  static const Color bgCard = Color(0xFF16182E);
-  static const Color bgCardSubtle = Color(0xFF1E213D);
-  static const Color bgSurface = Color(0xFF141528);
+  // Deep Obsidian & Slate Card Surfaces
+  static const Color bgDark = Color(0xFF0E1217);
+  static const Color surfaceCard = Color(0xFF181E27);
+  static const Color surfaceSubtle = Color(0xFF212834);
+  static const Color borderDark = Color(0xFF2A3342);
+  static const Color borderStrong = Color(0xFF384457);
 
-  // Sunset & Neon Gradients (From reference pictures)
-  static const Color sunsetPink = Color(0xFFFF2A6D);
-  static const Color sunsetCoral = Color(0xFFFF5E62);
-  static const Color sunsetOrange = Color(0xFFFF9966);
-  static const Color sunsetYellow = Color(0xFFFFD166);
-  static const Color neonPurple = Color(0xFF9D4EDD);
+  // Typography
+  static const Color textPrimary = Color(0xFFF1F5F9);
+  static const Color textSecondary = Color(0xFFCBD5E1);
+  static const Color textMuted = Color(0xFF94A3B8);
 
-  // Status & Accents
-  static const Color cyanAccent = Color(0xFF05D9E8);
-  static const Color greenAccent = Color(0xFF00F5D4);
-  static const Color redAccent = Color(0xFFFF3366);
+  // Brand & Accents
+  static const Color primaryBlue = Color(0xFF2563EB);
+  static const Color primaryBlueDark = Color(0xFF1D4ED8);
+  static const Color emerald = Color(0xFF22C55E);
+  static const Color emeraldDark = Color(0xFF16A34A);
+  static const Color emeraldSoft = Color(0xFF132A20);
+  static const Color gold = Color(0xFFF59E0B);
+  static const Color goldSoft = Color(0xFF2B2212);
 
-  // Gradients
-  static const LinearGradient sunsetGradient = LinearGradient(
-    begin: Alignment.topLeft,
-    end: Alignment.bottomRight,
-    colors: [
-      Color(0xFFE9237B),
-      Color(0xFFFF486A),
-      Color(0xFFFF8E53),
-    ],
-  );
+  // Semantic
+  static const Color danger = Color(0xFFEF4444);
+  static const Color dangerSoft = Color(0xFF2D1619);
+  static const Color info = Color(0xFF38BDF8);
+  static const Color infoSoft = Color(0xFF132536);
 
-  static const LinearGradient purpleGradient = LinearGradient(
-    begin: Alignment.topLeft,
-    end: Alignment.bottomRight,
-    colors: [
-      Color(0xFF7B2CBF),
-      Color(0xFF9D4EDD),
-      Color(0xFFE9237B),
-    ],
-  );
+  // Subtle Dark Elevation
+  static List<BoxShadow> get flatShadow => const [
+        BoxShadow(
+          color: Color(0x40000000),
+          offset: Offset(0, 2),
+          blurRadius: 8,
+        ),
+      ];
 
-  static const LinearGradient cardDarkGradient = LinearGradient(
-    begin: Alignment.topLeft,
-    end: Alignment.bottomRight,
-    colors: [
-      Color(0xFF1D1F38),
-      Color(0xFF131427),
-    ],
-  );
+  static BoxDecoration flatCard({
+    Color? color,
+    Color? borderColor,
+    double radius = 16,
+    double borderWidth = 1,
+    bool withShadow = false,
+  }) {
+    return BoxDecoration(
+      color: color ?? surfaceCard,
+      borderRadius: BorderRadius.circular(radius),
+      border: Border.all(
+        color: borderColor ?? borderDark,
+        width: borderWidth,
+      ),
+      boxShadow: withShadow ? flatShadow : const [],
+    );
+  }
 
-  static const LinearGradient bottomBarGradient = LinearGradient(
-    begin: Alignment.centerLeft,
-    end: Alignment.centerRight,
-    colors: [
-      Color(0xFF141527),
-      Color(0xFF1B1D36),
-      Color(0xFF141527),
-    ],
-  );
+  static BoxDecoration flatSubtleBox({
+    Color? color,
+    Color? borderColor,
+    double radius = 12,
+  }) {
+    return BoxDecoration(
+      color: color ?? surfaceSubtle,
+      borderRadius: BorderRadius.circular(radius),
+      border: Border.all(
+        color: borderColor ?? borderDark,
+        width: 1,
+      ),
+    );
+  }
 }
 

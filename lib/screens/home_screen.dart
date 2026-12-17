@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:math' as math;
+import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:latlong2/latlong.dart' hide Path;
@@ -23,7 +24,8 @@ class HomeScreen extends StatefulWidget {
   State<HomeScreen> createState() => _HomeScreenState();
 }
 
-class _HomeScreenState extends State<HomeScreen> {
+class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateMixin {
+  late final AnimationController _globeCtrl;
   int _currentNavIndex = 0;
   MeasureMode _initialMeasureMode = MeasureMode.polygon;
   List<Measurement> _recentMeasurements = [];
@@ -96,42 +98,26 @@ class _HomeScreenState extends State<HomeScreen> {
   String _userName = 'Admin Surveyor Pro';
   String _userProvider = 'Google';
 
-  // ── NEUMORPHIC SOFT UI PALETTE (Matches Login Screen) ──
-  static const Color _neuBg = Color(0xFFE8ECF2); // Soft ceramic matte background
-  static const Color _neuLightShadow = Color(0xFFFFFFFF); // Top-left highlight
-  static const Color _neuDarkShadow = Color(0xFFBCC7D6); // Bottom-right shadow
-  static const Color _neuCobalt = Color(0xFF1338BE); // Deep Royal Cobalt Blue
-  static const Color _neuCobaltDark = Color(0xFF0D2888);
-  static const Color _neuYellow = Color(0xFFF7B731); // Warm Honey Yellow
-  static const Color _neuTextDark = Color(0xFF1E2638); // Deep charcoal
-  static const Color _neuTextMuted = Color(0xFF6B7A90); // Muted secondary text
-  static const Color _neuInputBg = Color(0xFFDFE4EC); // Recessed slot background
+  // ── OBSIDIAN SLATE DARK PALETTE (Matching User Dark Reference) ──
+  static const Color _neuBg = AppColors.surfaceCard; // #181E27 Dark slate card
+  static const Color _neuLightShadow = AppColors.borderDark; // #2A3342 Subtle border
+  static const Color _neuDarkShadow = AppColors.borderDark; // #2A3342 Hairline border/divider
+  static const Color _neuCobalt = AppColors.primaryBlue; // #2563EB Modern Blue
+  static const Color _neuCobaltDark = AppColors.primaryBlueDark;
+  static const Color _neuYellow = AppColors.gold; // #F59E0B Warm Gold
+  static const Color _neuTextDark = AppColors.textPrimary; // #F1F5F9 Crisp white-slate
+  static const Color _neuTextMuted = AppColors.textMuted; // #94A3B8 Muted slate
+  static const Color _neuInputBg = AppColors.surfaceSubtle; // #212834 Subtle dark input
 
-  static List<BoxShadow> neuExtrudedShadows({double distance = 6, double blur = 14}) => [
-        const BoxShadow(
-          color: _neuLightShadow,
-          offset: Offset(-5, -5),
-          blurRadius: 12,
-        ),
+  static List<BoxShadow> neuExtrudedShadows({double distance = 6, double blur = 14}) => const [
         BoxShadow(
-          color: _neuDarkShadow.withOpacity(0.85),
-          offset: const Offset(5, 5),
-          blurRadius: 12,
+          color: Color(0x33000000),
+          offset: Offset(0, 2),
+          blurRadius: 8,
         ),
       ];
 
-  static List<BoxShadow> neuRecessedShadows() => [
-        BoxShadow(
-          color: _neuDarkShadow.withOpacity(0.55),
-          offset: const Offset(2, 2),
-          blurRadius: 5,
-        ),
-        const BoxShadow(
-          color: _neuLightShadow,
-          offset: Offset(-2, -2),
-          blurRadius: 5,
-        ),
-      ];
+  static List<BoxShadow> neuRecessedShadows() => const [];
 
   // ── REAL LIVE MEASUREMENT DATA (Defaults strictly to ZERO: "មកលេខសូន្យទាំងអស់") ──
   double _realAreaM2 = 0.0;
@@ -170,6 +156,10 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   void initState() {
     super.initState();
+    _globeCtrl = AnimationController(
+      vsync: this,
+      duration: const Duration(seconds: 16),
+    )..repeat();
     AppTheme.primaryColor.addListener(_onThemeChanged);
     _loadUserProfile();
     _loadLatestMeasurement();
@@ -186,6 +176,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   void dispose() {
+    _globeCtrl.dispose();
     AppTheme.primaryColor.removeListener(_onThemeChanged);
     for (final c in _plotSideControllers) {
       c.dispose();
@@ -339,46 +330,9 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: _neuBg,
+      backgroundColor: AppColors.bgDark,
       body: Stack(
         children: [
-          // ── Soft Neumorphic Ambient Highlights ─────────────────
-          Positioned(
-            top: -60,
-            right: -60,
-            child: Container(
-              width: 260,
-              height: 260,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                gradient: RadialGradient(
-                  colors: [
-                    _neuLightShadow.withOpacity(0.8),
-                    _neuBg.withOpacity(0.1),
-                    Colors.transparent,
-                  ],
-                ),
-              ),
-            ),
-          ),
-          Positioned(
-            bottom: -60,
-            left: -60,
-            child: Container(
-              width: 280,
-              height: 280,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                gradient: RadialGradient(
-                  colors: [
-                    _neuDarkShadow.withOpacity(0.35),
-                    _neuBg.withOpacity(0.1),
-                    Colors.transparent,
-                  ],
-                ),
-              ),
-            ),
-          ),
 
           // Main Screen Body with Clean Tab Switching (Home, Map Measure, Compass, Calculator, History, Settings)
           IndexedStack(
@@ -519,20 +473,8 @@ class _HomeScreenState extends State<HomeScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // 1. Hero Land Area Card (with Start Measure, Lot, & Reset 0)
-                _buildHeroCard(),
-                const SizedBox(height: 16),
-
-                // 2. Metrics 4-Grid Card (Hectare / Points / Accuracy / Perimeter)
-                _buildMetricsCard(),
-                const SizedBox(height: 18),
-
-                // 3. Field Survey Weather & Sky Conditions Widget
-                _buildSurveyWeatherWidget(),
-                const SizedBox(height: 18),
-
-                // 4. Recent Saved Land Parcels List
-                _buildRecentParcelsSection(),
+                // 1. Interactive Spinning 3D Earth & GPS Launchpad
+                _buildSpinningEarthSection(),
                 const SizedBox(height: 20),
               ],
             ),
@@ -543,163 +485,134 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   // ─────────────────────────────────────────────────────────────
-  // 1. TOP HEADER (Neumorphic Ceramic Soft UI + Full Real Functionality!)
+  // 1. TOP HEADER (100% Inspired by Modern Dark Greeting Header)
   // ─────────────────────────────────────────────────────────────
   Widget _buildTopBar(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 8, 20, 4),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-        decoration: BoxDecoration(
-          color: _neuBg,
-          borderRadius: BorderRadius.circular(28),
-          boxShadow: neuExtrudedShadows(distance: 5, blur: 14),
-          border: Border.all(color: Colors.white, width: 1.2),
+    final now = DateTime.now();
+    const weekdays = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'];
+    final dateLabel = '${weekdays[now.weekday - 1]} ${now.day} — TODAY';
+
+    final int hour = now.hour;
+    final String greeting;
+    if (hour < 12) {
+      greeting = 'Good morning';
+    } else if (hour < 17) {
+      greeting = 'Good afternoon';
+    } else {
+      greeting = 'Good evening';
+    }
+
+    final String shortName = _userName.trim().isNotEmpty
+        ? _userName.trim().split(' ').first
+        : 'Surveyor';
+
+    return Container(
+      padding: const EdgeInsets.fromLTRB(20, 14, 20, 12),
+      decoration: const BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [
+            Color(0xFF162738),
+            AppColors.bgDark,
+          ],
         ),
-        child: Row(
-          children: [
-            // 1. Grid Tools Button (Opens map layers & surveyor tools)
-            GestureDetector(
-              onTap: () => _showGridToolsModal(context),
-              child: Container(
-                width: 44,
-                height: 44,
-                decoration: BoxDecoration(
-                  color: _neuBg,
-                  shape: BoxShape.circle,
-                  boxShadow: neuExtrudedShadows(distance: 3, blur: 8),
-                  border: Border.all(color: Colors.white, width: 1),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          // Left: Date eyebrow + Bold Greeting
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  dateLabel,
+                  style: const TextStyle(
+                    color: Color(0xFF8FA3B8),
+                    fontSize: 11,
+                    fontWeight: FontWeight.w600,
+                    letterSpacing: 1.4,
+                  ),
                 ),
-                child: Icon(
-                  Icons.grid_view_rounded,
-                  color: AppTheme.currentPrimary,
-                  size: 20,
+                const SizedBox(height: 3),
+                Text(
+                  '$greeting, $shortName.',
+                  style: const TextStyle(
+                    color: Color(0xFFF8FAFC),
+                    fontSize: 21,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: -0.3,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                 ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 10),
+
+          // Search Circle Button
+          GestureDetector(
+            onTap: () => _showSearchModal(context),
+            child: Container(
+              width: 40,
+              height: 40,
+              decoration: BoxDecoration(
+                color: const Color(0xFF1F2D3D),
+                shape: BoxShape.circle,
+                border: Border.all(color: const Color(0xFF2B3B4E), width: 1),
+              ),
+              child: const Icon(
+                Icons.search_rounded,
+                color: Color(0xFFD1DCE5),
+                size: 19,
               ),
             ),
-            const SizedBox(width: 10),
+          ),
+          const SizedBox(width: 10),
 
-            // 2. Interactive Search Bar (Recessed Slot)
-            Expanded(
-              child: GestureDetector(
-                onTap: () => _showSearchModal(context),
-                child: Container(
-                  height: 44,
-                  padding: const EdgeInsets.symmetric(horizontal: 14),
-                  decoration: BoxDecoration(
-                    color: _neuInputBg,
-                    borderRadius: BorderRadius.circular(22),
-                    boxShadow: neuRecessedShadows(),
-                  ),
-                  child: Row(
-                    children: [
-                      Icon(
-                        Icons.search_rounded,
-                        color: AppTheme.currentPrimary,
-                        size: 19,
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          _searchDisplay,
-                          style: const TextStyle(
-                            color: _neuTextDark,
-                            fontSize: 13,
-                            fontWeight: FontWeight.w700,
-                          ),
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                      if (_searchDisplay != 'ស្វែងរកប្លង់ដី, ទីតាំង...')
-                        GestureDetector(
-                          onTap: () {
-                            setState(() {
-                              _searchDisplay = 'ស្វែងរកប្លង់ដី, ទីតាំង...';
-                            });
-                          },
-                          child: Container(
-                            padding: const EdgeInsets.all(2),
-                            decoration: BoxDecoration(
-                              color: _neuDarkShadow.withOpacity(0.5),
-                              shape: BoxShape.circle,
-                            ),
-                            child: const Icon(Icons.close_rounded, color: Colors.white, size: 14),
-                          ),
-                        ),
+          // Profile Avatar Circle with Lime Green Ring
+          GestureDetector(
+            onTap: () => _showProfileModal(context),
+            child: Container(
+              width: 42,
+              height: 42,
+              padding: const EdgeInsets.all(2),
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                border: Border.all(
+                  color: const Color(0xFF84CC16),
+                  width: 1.6,
+                ),
+              ),
+              child: Container(
+                decoration: const BoxDecoration(
+                  shape: BoxShape.circle,
+                  gradient: LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [
+                      Color(0xFF1E3A5F),
+                      Color(0xFF0F2236),
                     ],
                   ),
                 ),
-              ),
-            ),
-            const SizedBox(width: 10),
-
-            // 3. Neumorphic Profile Avatar & Menu (Opens profile modal)
-            GestureDetector(
-              onTap: () => _showProfileModal(context),
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
-                decoration: BoxDecoration(
-                  color: _neuBg,
-                  borderRadius: BorderRadius.circular(24),
-                  boxShadow: neuExtrudedShadows(distance: 3, blur: 8),
-                  border: Border.all(color: Colors.white, width: 1),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    // 3D Avatar
-                    Container(
-                      width: 36,
-                      height: 36,
-                      padding: const EdgeInsets.all(2),
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: AppTheme.currentPrimary,
-                      ),
-                      child: Center(
-                        child: Text(
-                          _userName.isNotEmpty ? _userName[0].toUpperCase() : 'A',
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 16,
-                            fontWeight: FontWeight.w900,
-                          ),
-                        ),
-                      ),
+                child: Center(
+                  child: Text(
+                    shortName.isNotEmpty ? shortName[0].toUpperCase() : 'S',
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 15,
+                      fontWeight: FontWeight.w800,
                     ),
-                    const SizedBox(width: 6),
-                    // Menu lines in Cobalt Blue
-                    Padding(
-                      padding: const EdgeInsets.only(right: 6),
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Container(
-                            width: 14,
-                            height: 2.2,
-                            decoration: BoxDecoration(
-                              color: AppTheme.currentPrimary,
-                              borderRadius: BorderRadius.circular(2),
-                            ),
-                          ),
-                          const SizedBox(height: 3),
-                          Container(
-                            width: 10,
-                            height: 2.2,
-                            decoration: BoxDecoration(
-                              color: _neuCobalt.withOpacity(0.7),
-                              borderRadius: BorderRadius.circular(2),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
+                  ),
                 ),
               ),
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
@@ -719,7 +632,7 @@ class _HomeScreenState extends State<HomeScreen> {
             decoration: BoxDecoration(
               color: _neuBg,
               borderRadius: const BorderRadius.vertical(top: Radius.circular(36)),
-              border: Border.all(color: Colors.white, width: 1.5),
+              border: Border.all(color: AppColors.borderDark, width: 1.5),
               boxShadow: [
                 BoxShadow(
                   color: _neuDarkShadow.withOpacity(0.6),
@@ -764,7 +677,7 @@ class _HomeScreenState extends State<HomeScreen> {
                               end: Alignment.bottomRight,
                             ),
                             borderRadius: BorderRadius.circular(14),
-                            border: Border.all(color: Colors.white, width: 1.2),
+                            border: Border.all(color: AppColors.borderDark, width: 1.2),
                             boxShadow: [
                               BoxShadow(
                                 color: _neuCobalt.withOpacity(0.35),
@@ -806,7 +719,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         decoration: BoxDecoration(
                           color: _neuBg,
                           shape: BoxShape.circle,
-                          border: Border.all(color: Colors.white, width: 1.2),
+                          border: Border.all(color: AppColors.borderDark, width: 1.2),
                           boxShadow: neuExtrudedShadows(distance: 2, blur: 5),
                         ),
                         child: const Icon(Icons.close_rounded, color: _neuTextMuted, size: 18),
@@ -1133,7 +1046,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         end: Alignment.bottomRight,
                       ),
                       borderRadius: BorderRadius.circular(18),
-                      border: Border.all(color: Colors.white, width: 1.2),
+                      border: Border.all(color: AppColors.borderDark, width: 1.2),
                       boxShadow: [
                         BoxShadow(
                           color: _neuCobalt.withOpacity(0.4),
@@ -1248,7 +1161,7 @@ class _HomeScreenState extends State<HomeScreen> {
           color: _neuBg,
           borderRadius: BorderRadius.circular(16),
           boxShadow: neuExtrudedShadows(distance: 2.5, blur: 6),
-          border: Border.all(color: Colors.white, width: 1.2),
+          border: Border.all(color: AppColors.borderDark, width: 1.2),
         ),
         child: Row(
           children: [
@@ -1468,7 +1381,7 @@ class _HomeScreenState extends State<HomeScreen> {
             decoration: BoxDecoration(
               color: _neuBg,
               borderRadius: const BorderRadius.vertical(top: Radius.circular(36)),
-              border: Border.all(color: Colors.white, width: 1.5),
+              border: Border.all(color: AppColors.borderDark, width: 1.5),
               boxShadow: [
                 BoxShadow(
                   color: _neuDarkShadow.withOpacity(0.55),
@@ -1598,7 +1511,7 @@ class _HomeScreenState extends State<HomeScreen> {
                             decoration: BoxDecoration(
                               color: _neuBg,
                               borderRadius: BorderRadius.circular(16),
-                              border: Border.all(color: Colors.white, width: 1.2),
+                              border: Border.all(color: AppColors.borderDark, width: 1.2),
                               boxShadow: neuExtrudedShadows(distance: 2, blur: 5),
                             ),
                             child: Text(
@@ -1652,7 +1565,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                 decoration: BoxDecoration(
                                   color: _neuBg,
                                   borderRadius: BorderRadius.circular(18),
-                                  border: Border.all(color: Colors.white, width: 1.2),
+                                  border: Border.all(color: AppColors.borderDark, width: 1.2),
                                   boxShadow: neuExtrudedShadows(distance: 2.5, blur: 6),
                                 ),
                                 child: Row(
@@ -1663,7 +1576,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                       decoration: BoxDecoration(
                                         color: _neuBg,
                                         shape: BoxShape.circle,
-                                        border: Border.all(color: Colors.white, width: 1.2),
+                                        border: Border.all(color: AppColors.borderDark, width: 1.2),
                                         boxShadow: neuExtrudedShadows(distance: 2, blur: 4),
                                       ),
                                       child: const Icon(Icons.location_on_rounded, color: _neuCobalt, size: 19),
@@ -1723,7 +1636,7 @@ class _HomeScreenState extends State<HomeScreen> {
         decoration: BoxDecoration(
           color: _neuBg,
           borderRadius: const BorderRadius.vertical(top: Radius.circular(36)),
-          border: Border.all(color: Colors.white, width: 1.5),
+          border: Border.all(color: AppColors.borderDark, width: 1.5),
           boxShadow: [
             BoxShadow(
               color: _neuDarkShadow.withOpacity(0.55),
@@ -1760,7 +1673,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   decoration: BoxDecoration(
                     color: _neuBg,
                     shape: BoxShape.circle,
-                    border: Border.all(color: Colors.white, width: 2),
+                    border: Border.all(color: AppColors.borderDark, width: 2),
                     boxShadow: neuExtrudedShadows(distance: 3.5, blur: 9),
                   ),
                   child: Container(
@@ -1810,7 +1723,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         decoration: BoxDecoration(
                           color: _neuBg,
                           borderRadius: BorderRadius.circular(12),
-                          border: Border.all(color: Colors.white, width: 1.2),
+                          border: Border.all(color: AppColors.borderDark, width: 1.2),
                           boxShadow: neuExtrudedShadows(distance: 2, blur: 5),
                         ),
                         child: Row(
@@ -1885,7 +1798,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     decoration: BoxDecoration(
                       color: _neuBg,
                       borderRadius: BorderRadius.circular(14),
-                      border: Border.all(color: Colors.white, width: 1.2),
+                      border: Border.all(color: AppColors.borderDark, width: 1.2),
                       boxShadow: neuExtrudedShadows(distance: 2, blur: 5),
                     ),
                     child: ClipRRect(
@@ -2002,6 +1915,119 @@ class _HomeScreenState extends State<HomeScreen> {
 
 
   // ─────────────────────────────────────────────────────────────
+  // 2B. SPINNING 3D EARTH & GPS LAUNCHPAD
+  // ─────────────────────────────────────────────────────────────
+  Widget _buildSpinningEarthSection() {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+      child: Column(
+        children: [
+          const SizedBox(height: 10),
+          // Interactive Spinning 3D Globe
+          GestureDetector(
+            onTap: () {
+              setState(() {
+                _initialMeasureMode = MeasureMode.polygon;
+                _currentNavIndex = 1;
+              });
+            },
+            child: SizedBox(
+              width: 280,
+              height: 280,
+              child: AnimatedBuilder(
+                animation: _globeCtrl,
+                builder: (context, _) {
+                  return CustomPaint(
+                    painter: _SpinningGlobePainter(
+                      rotation: _globeCtrl.value * 2 * math.pi,
+                    ),
+                    size: const Size(280, 280),
+                  );
+                },
+              ),
+            ),
+          ),
+          const SizedBox(height: 18),
+
+          // Live Satellite Status Pill
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+            decoration: BoxDecoration(
+              color: const Color(0xFF151E28),
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(color: const Color(0xFF263547), width: 1),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 7,
+                  height: 7,
+                  decoration: const BoxDecoration(
+                    color: Color(0xFFA3E635),
+                    shape: BoxShape.circle,
+                  ),
+                ),
+                const SizedBox(width: 8),
+                const Text(
+                  'GPS ផ្កាយរណបរួចរាល់ • Multi-GNSS',
+                  style: TextStyle(
+                    color: Color(0xFFCBD5E1),
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 18),
+
+          // Primary Measure Action Button
+          GestureDetector(
+            onTap: () {
+              setState(() {
+                _initialMeasureMode = MeasureMode.polygon;
+                _currentNavIndex = 1;
+              });
+            },
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 14),
+              decoration: BoxDecoration(
+                gradient: const LinearGradient(
+                  colors: [Color(0xFF2563EB), Color(0xFF1D4ED8)],
+                ),
+                borderRadius: BorderRadius.circular(18),
+                boxShadow: [
+                  BoxShadow(
+                    color: const Color(0xFF2563EB).withOpacity(0.35),
+                    blurRadius: 16,
+                    offset: const Offset(0, 6),
+                  ),
+                ],
+              ),
+              child: const Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(Icons.explore_rounded, color: Color(0xFFA3E635), size: 20),
+                  SizedBox(width: 10),
+                  Text(
+                    'ចាប់ផ្តើមវាស់ដីលើផែនទី',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 14,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // ─────────────────────────────────────────────────────────────
   // 3. HERO KHMER LAND CARD (Neumorphic Ceramic Soft UI)
   // ─────────────────────────────────────────────────────────────
   Widget _buildHeroCard() {
@@ -2034,17 +2060,30 @@ class _HomeScreenState extends State<HomeScreen> {
       padding: const EdgeInsets.symmetric(horizontal: 20),
       child: Container(
         width: double.infinity,
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 15), // Compact vertical padding pulled upwards
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
         decoration: BoxDecoration(
-          color: _neuBg,
-          borderRadius: BorderRadius.circular(28),
-          boxShadow: neuExtrudedShadows(distance: 7, blur: 20),
-          border: Border.all(color: Colors.white, width: 1.5),
+          gradient: const LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [
+              Color(0xFF1A2636),
+              Color(0xFF131B24),
+            ],
+          ),
+          borderRadius: BorderRadius.circular(24),
+          border: Border.all(color: const Color(0xFF263547), width: 1.2),
+          boxShadow: const [
+            BoxShadow(
+              color: Color(0x40000000),
+              offset: Offset(0, 8),
+              blurRadius: 20,
+            ),
+          ],
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Header Row: Title & Subtitle (Left) + Sync Button (Right) - Status Pill Removed & Shifted Up
+            // Header Row: Title & Subtitle (Left) + Sync Button (Right)
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               crossAxisAlignment: CrossAxisAlignment.center,
@@ -2056,13 +2095,13 @@ class _HomeScreenState extends State<HomeScreen> {
                       const Text(
                         'ទំហំផ្ទៃដីសរុប',
                         style: TextStyle(
-                          color: _neuTextDark,
-                          fontSize: 22,
-                          fontWeight: FontWeight.w900,
-                          letterSpacing: 0.3,
+                          color: Color(0xFFF8FAFC),
+                          fontSize: 19,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: 0.2,
                         ),
                       ),
-                      const SizedBox(height: 3),
+                      const SizedBox(height: 4),
                       GestureDetector(
                         onTap: _showEditLandTitleDialog,
                         child: Row(
@@ -2074,20 +2113,20 @@ class _HomeScreenState extends State<HomeScreen> {
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: TextStyle(
-                                  color: hasData ? _neuCobalt : _neuTextMuted,
-                                  fontSize: 11.5,
-                                  fontWeight: FontWeight.w700,
+                                  color: hasData ? const Color(0xFF38BDF8) : const Color(0xFF8FA3B8),
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w600,
                                 ),
                               ),
                             ),
-                            const SizedBox(width: 5),
+                            const SizedBox(width: 6),
                             Container(
-                              padding: const EdgeInsets.all(2.5),
-                              decoration: BoxDecoration(
-                                color: _neuCobalt.withOpacity(0.12),
+                              padding: const EdgeInsets.all(3),
+                              decoration: const BoxDecoration(
+                                color: Color(0xFF1F2D3D),
                                 shape: BoxShape.circle,
                               ),
-                              child: const Icon(Icons.edit_rounded, size: 12, color: _neuCobalt),
+                              child: const Icon(Icons.edit_rounded, size: 11, color: Color(0xFF38BDF8)),
                             ),
                           ],
                         ),
@@ -2097,7 +2136,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 ),
                 const SizedBox(width: 12),
 
-                // Neumorphic Sync Button (Compact 40x40)
+                // Sync Button (Compact 40x40)
                 GestureDetector(
                   onTap: () async {
                     await _fetchRealGps();
@@ -2110,16 +2149,15 @@ class _HomeScreenState extends State<HomeScreen> {
                       width: 40,
                       height: 40,
                       decoration: BoxDecoration(
-                        color: _neuBg,
+                        color: const Color(0xFF1F2D3D),
                         shape: BoxShape.circle,
-                        boxShadow: neuExtrudedShadows(distance: 2.5, blur: 6),
-                        border: Border.all(color: Colors.white, width: 1.2),
+                        border: Border.all(color: const Color(0xFF2B3B4E), width: 1),
                       ),
-                      child: Center(
+                      child: const Center(
                         child: Icon(
                           Icons.sync_rounded,
-                          color: AppTheme.currentPrimary,
-                          size: 20,
+                          color: Color(0xFF38BDF8),
+                          size: 19,
                         ),
                       ),
                     ),
@@ -2127,7 +2165,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 ),
               ],
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 14),
 
             // Area Big Number & Altitude Token
             Row(
@@ -2145,38 +2183,29 @@ class _HomeScreenState extends State<HomeScreen> {
                             child: Text(
                               areaValue,
                               style: const TextStyle(
-                                color: _neuTextDark,
-                                fontSize: 40,
+                                color: Color(0xFFF8FAFC),
+                                fontSize: 38,
                                 fontWeight: FontWeight.w900,
-                                letterSpacing: 0.6,
+                                letterSpacing: 0.4,
                                 height: 1.1,
                               ),
                               overflow: TextOverflow.ellipsis,
                             ),
                           ),
-                          const SizedBox(width: 8),
+                          const SizedBox(width: 10),
                           Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4.5),
+                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                             decoration: BoxDecoration(
-                              gradient: const LinearGradient(
-                                colors: [_neuCobalt, _neuCobaltDark],
-                              ),
-                              borderRadius: BorderRadius.circular(12),
-                              boxShadow: [
-                                BoxShadow(
-                                  color: _neuCobalt.withOpacity(0.35),
-                                  blurRadius: 8,
-                                  offset: const Offset(0, 3),
-                                ),
-                              ],
-                              border: Border.all(color: Colors.white.withOpacity(0.5), width: 1),
+                              color: const Color(0xFF1F2D3D),
+                              borderRadius: BorderRadius.circular(10),
+                              border: Border.all(color: const Color(0xFF38BDF8).withOpacity(0.45), width: 1),
                             ),
                             child: Text(
-                              _useKhmerNumerals ? 'ម៉ែត្រការ៉េ' : 'm² (SQM)',
+                              _useKhmerNumerals ? 'ម៉ែត្រការ៉េ' : 'm²',
                               style: const TextStyle(
-                                color: Colors.white,
+                                color: Color(0xFF38BDF8),
                                 fontSize: 11,
-                                fontWeight: FontWeight.w900,
+                                fontWeight: FontWeight.w800,
                                 letterSpacing: 0.2,
                               ),
                             ),
@@ -2184,55 +2213,68 @@ class _HomeScreenState extends State<HomeScreen> {
                         ],
                       ),
                       if (hasData && secondaryArea.isNotEmpty) ...[
-                        const SizedBox(height: 2),
+                        const SizedBox(height: 3),
                         Text(
                           '($secondaryArea)',
-                          style: TextStyle(
-                            color: _neuTextMuted.withOpacity(0.9),
-                            fontSize: 10.5,
-                            fontWeight: FontWeight.w700,
-                            letterSpacing: 0.3,
+                          style: const TextStyle(
+                            color: Color(0xFF8FA3B8),
+                            fontSize: 11,
+                            fontWeight: FontWeight.w600,
                           ),
                         ),
                       ],
-                      const SizedBox(height: 7),
+                      const SizedBox(height: 8),
 
-                      // Conversion Chips (Are & Hectare) in recessed slots
+                      // Conversion Chips (Are & Hectare)
                       GestureDetector(
                         onTap: () => _showAreaDetailsModal(context),
                         child: Row(
                           children: [
                             Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3.5),
+                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4.5),
                               decoration: BoxDecoration(
-                                color: _neuInputBg,
-                                borderRadius: BorderRadius.circular(9),
-                                boxShadow: neuRecessedShadows(),
+                                color: const Color(0xFF1F2D3D),
+                                borderRadius: BorderRadius.circular(10),
+                                border: Border.all(color: const Color(0xFF2B3B4E), width: 1),
                               ),
                               child: Text(
                                 '= $areValue',
-                                style: TextStyle(
-                                  color: AppTheme.currentPrimary,
+                                style: const TextStyle(
+                                  color: Color(0xFFCBD5E1),
                                   fontSize: 11.5,
-                                  fontWeight: FontWeight.w800,
+                                  fontWeight: FontWeight.w700,
                                 ),
                               ),
                             ),
-                            const SizedBox(width: 7),
+                            const SizedBox(width: 8),
                             Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3.5),
+                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4.5),
                               decoration: BoxDecoration(
-                                color: _neuInputBg,
-                                borderRadius: BorderRadius.circular(9),
-                                boxShadow: neuRecessedShadows(),
+                                color: const Color(0xFF1F2D3D),
+                                borderRadius: BorderRadius.circular(10),
+                                border: Border.all(color: const Color(0xFF2B3B4E), width: 1),
                               ),
-                              child: Text(
-                                '• $haValue',
-                                style: TextStyle(
-                                  color: AppTheme.currentPrimary,
-                                  fontSize: 11.5,
-                                  fontWeight: FontWeight.w800,
-                                ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Container(
+                                    width: 6,
+                                    height: 6,
+                                    decoration: const BoxDecoration(
+                                      color: Color(0xFFA3E635),
+                                      shape: BoxShape.circle,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 5),
+                                  Text(
+                                    haValue,
+                                    style: const TextStyle(
+                                      color: Color(0xFFCBD5E1),
+                                      fontSize: 11.5,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                ],
                               ),
                             ),
                           ],
@@ -2242,57 +2284,46 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                 ),
 
-                // Neumorphic Altitude & Terrain Token (Interactive: tap to view altitude modal)
+                // Modern Altitude & Terrain Gauge
                 GestureDetector(
                   onTap: () => _showAltitudeDetailsModal(context),
                   child: Container(
-                    width: 70,
-                    height: 70,
+                    width: 68,
+                    height: 68,
                     decoration: BoxDecoration(
-                      color: _neuBg,
+                      color: const Color(0xFF1F2D3D),
                       shape: BoxShape.circle,
-                      boxShadow: neuExtrudedShadows(distance: 4, blur: 12),
                       border: Border.all(
-                        color: _neuCobalt.withOpacity(0.4),
-                        width: 1.8,
+                        color: const Color(0xFF84CC16).withOpacity(0.55),
+                        width: 1.5,
                       ),
                     ),
                     child: Stack(
                       alignment: Alignment.center,
                       children: [
-                        Container(
-                          width: 50,
-                          height: 50,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            border: Border.all(color: _neuCobalt.withOpacity(0.2), width: 1.2),
+                        const Padding(
+                          padding: EdgeInsets.only(bottom: 12),
+                          child: Icon(
+                            Icons.terrain_rounded,
+                            color: Color(0xFF38BDF8),
+                            size: 26,
                           ),
                         ),
-                        Icon(
-                          Icons.landscape_rounded,
-                          color: AppTheme.currentPrimary,
-                          size: 30,
-                        ),
                         Positioned(
-                          bottom: 5,
+                          bottom: 7,
                           child: Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 5.5, vertical: 1.5),
+                            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1.5),
                             decoration: BoxDecoration(
-                              color: _neuYellow,
+                              color: const Color(0xFF131B24),
                               borderRadius: BorderRadius.circular(6),
-                              boxShadow: [
-                                BoxShadow(
-                                  color: _neuYellow.withOpacity(0.6),
-                                  blurRadius: 4,
-                                ),
-                              ],
+                              border: Border.all(color: const Color(0xFF2B3B4E), width: 0.8),
                             ),
                             child: Text(
-                              '▲ +${_realAltitude > 0 ? (_useKhmerNumerals ? _toKhmerDigits(_realAltitude.toStringAsFixed(0)) : _realAltitude.toStringAsFixed(0)) : "18"}m',
+                              '+${_realAltitude > 0 ? (_useKhmerNumerals ? _toKhmerDigits(_realAltitude.toStringAsFixed(0)) : _realAltitude.toStringAsFixed(0)) : "18"}m',
                               style: const TextStyle(
-                                color: _neuTextDark,
-                                fontSize: 9,
-                                fontWeight: FontWeight.w900,
+                                color: Color(0xFFA3E635),
+                                fontSize: 9.5,
+                                fontWeight: FontWeight.w800,
                               ),
                             ),
                           ),
@@ -2303,60 +2334,60 @@ class _HomeScreenState extends State<HomeScreen> {
                 ),
               ],
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 14),
 
             // Bottom Dual-Action Capsule: Perimeter & Shape Breakdown
             GestureDetector(
               onTap: () => _showPerimeterDetailsModal(context),
               child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8.5),
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9.5),
                 decoration: BoxDecoration(
-                  color: _neuInputBg,
-                  borderRadius: BorderRadius.circular(16),
-                  boxShadow: neuRecessedShadows(),
+                  color: const Color(0xFF111821),
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: const Color(0xFF253344), width: 1),
                 ),
                 child: Row(
                   children: [
-                    Icon(
+                    const Icon(
                       Icons.straighten_rounded,
-                      color: AppTheme.currentPrimary,
-                      size: 15,
+                      color: Color(0xFF38BDF8),
+                      size: 16,
                     ),
-                    const SizedBox(width: 7),
+                    const SizedBox(width: 8),
                     Text(
                       'ប្រវែងព័ទ្ធជុំវិញ: $perimeterM ម៉ែត្រ',
                       style: const TextStyle(
-                        color: _neuTextDark,
+                        color: Color(0xFFE2E8F0),
                         fontSize: 11.5,
-                        fontWeight: FontWeight.w800,
+                        fontWeight: FontWeight.w700,
                       ),
                     ),
                     const Spacer(),
                     Container(
-                      width: 1.2,
+                      width: 1,
                       height: 13,
-                      color: _neuDarkShadow,
+                      color: const Color(0xFF2B3B4E),
                     ),
                     const Spacer(),
-                    Icon(
-                      Icons.share_location_rounded,
-                      color: AppTheme.currentPrimary,
+                    const Icon(
+                      Icons.my_location_rounded,
+                      color: Color(0xFFA3E635),
                       size: 14,
                     ),
-                    const SizedBox(width: 5),
+                    const SizedBox(width: 6),
                     Text(
                       shapeDesc,
                       style: const TextStyle(
-                        color: _neuTextDark,
+                        color: Color(0xFFE2E8F0),
                         fontSize: 11.5,
-                        fontWeight: FontWeight.w800,
+                        fontWeight: FontWeight.w700,
                       ),
                     ),
                   ],
                 ),
               ),
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 14),
 
             // Hero Card Action Buttons (Surveyor Tools)
             if (hasData)
@@ -2376,13 +2407,13 @@ class _HomeScreenState extends State<HomeScreen> {
                       child: Container(
                         padding: const EdgeInsets.symmetric(vertical: 11),
                         decoration: BoxDecoration(
-                          gradient: LinearGradient(
-                            colors: [AppTheme.currentPrimary, AppTheme.currentPrimaryDark],
+                          gradient: const LinearGradient(
+                            colors: [Color(0xFF2563EB), Color(0xFF1D4ED8)],
                           ),
-                          borderRadius: BorderRadius.circular(16),
+                          borderRadius: BorderRadius.circular(14),
                           boxShadow: [
                             BoxShadow(
-                              color: AppTheme.currentPrimary.withOpacity(0.4),
+                              color: const Color(0xFF2563EB).withOpacity(0.32),
                               blurRadius: 10,
                               offset: const Offset(0, 3),
                             ),
@@ -2391,13 +2422,13 @@ class _HomeScreenState extends State<HomeScreen> {
                         child: const Row(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            Icon(Icons.map_rounded, color: _neuYellow, size: 16),
+                            Icon(Icons.map_outlined, color: Colors.white, size: 16),
                             SizedBox(width: 6),
                             Text(
                               'បើកមើលលើផែនទី',
                               style: TextStyle(
                                 color: Colors.white,
-                                fontWeight: FontWeight.w900,
+                                fontWeight: FontWeight.w800,
                                 fontSize: 12.5,
                               ),
                             ),
@@ -2419,21 +2450,20 @@ class _HomeScreenState extends State<HomeScreen> {
                       child: Container(
                         padding: const EdgeInsets.symmetric(vertical: 11),
                         decoration: BoxDecoration(
-                          color: _neuBg,
-                          borderRadius: BorderRadius.circular(16),
-                          border: Border.all(color: Colors.white, width: 1.2),
-                          boxShadow: neuExtrudedShadows(distance: 2.5, blur: 6),
+                          color: const Color(0xFF1F2D3D),
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(color: const Color(0xFF2B3B4E), width: 1),
                         ),
                         child: const Row(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            Icon(Icons.transform_rounded, color: Color(0xFF10B981), size: 15),
+                            Icon(Icons.swap_horiz_rounded, color: Color(0xFFA3E635), size: 16),
                             SizedBox(width: 4),
                             Text(
                               'បំប្លែងខ្នាត',
                               style: TextStyle(
-                                color: _neuTextDark,
-                                fontWeight: FontWeight.w800,
+                                color: Color(0xFFF1F5F9),
+                                fontWeight: FontWeight.w700,
                                 fontSize: 11.5,
                               ),
                             ),
@@ -2452,20 +2482,24 @@ class _HomeScreenState extends State<HomeScreen> {
                       child: Container(
                         padding: const EdgeInsets.symmetric(vertical: 11),
                         decoration: BoxDecoration(
-                          color: _neuBg,
-                          borderRadius: BorderRadius.circular(16),
-                          border: Border.all(color: Colors.white, width: 1.2),
-                          boxShadow: neuExtrudedShadows(distance: 2.5, blur: 6),
+                          color: const Color(0xFF1F2D3D),
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(color: const Color(0xFF2B3B4E), width: 1),
                         ),
-                        child: const Center(
-                          child: Text(
-                            '🔄 សូន្យ (០)',
-                            style: TextStyle(
-                              color: _neuTextDark,
-                              fontWeight: FontWeight.w800,
-                              fontSize: 11.5,
+                        child: const Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Icon(Icons.restart_alt_rounded, color: Color(0xFF94A3B8), size: 15),
+                            SizedBox(width: 4),
+                            Text(
+                              'សូន្យ (០)',
+                              style: TextStyle(
+                                color: _neuTextDark,
+                                fontWeight: FontWeight.w700,
+                                fontSize: 11.5,
+                              ),
                             ),
-                          ),
+                          ],
                         ),
                       ),
                     ),
@@ -2532,7 +2566,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         decoration: BoxDecoration(
                           color: _neuBg,
                           borderRadius: BorderRadius.circular(16),
-                          border: Border.all(color: Colors.white, width: 1.2),
+                          border: Border.all(color: AppColors.borderDark, width: 1.2),
                           boxShadow: neuExtrudedShadows(distance: 2.5, blur: 6),
                         ),
                         child: const Row(
@@ -2563,7 +2597,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         decoration: BoxDecoration(
                           color: _neuBg,
                           borderRadius: BorderRadius.circular(16),
-                          border: Border.all(color: Colors.white, width: 1.2),
+                          border: Border.all(color: AppColors.borderDark, width: 1.2),
                           boxShadow: neuExtrudedShadows(distance: 2.5, blur: 6),
                         ),
                         child: const Row(
@@ -3426,7 +3460,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         color: _neuBg,
                         borderRadius: BorderRadius.circular(18),
                         boxShadow: neuExtrudedShadows(distance: 3, blur: 8),
-                        border: Border.all(color: Colors.white, width: 1.2),
+                        border: Border.all(color: AppColors.borderDark, width: 1.2),
                       ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -3472,7 +3506,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                 color: _neuBg,
                                 borderRadius: BorderRadius.circular(16),
                                 boxShadow: neuExtrudedShadows(distance: 3, blur: 7),
-                                border: Border.all(color: Colors.white, width: 1.2),
+                                border: Border.all(color: AppColors.borderDark, width: 1.2),
                               ),
                               child: Row(
                                 mainAxisAlignment: MainAxisAlignment.center,
@@ -3607,7 +3641,7 @@ class _HomeScreenState extends State<HomeScreen> {
           color: _neuBg,
           borderRadius: BorderRadius.circular(26),
           boxShadow: neuExtrudedShadows(distance: 6, blur: 18),
-          border: Border.all(color: Colors.white, width: 1.3),
+          border: Border.all(color: AppColors.borderDark, width: 1.3),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -3626,7 +3660,7 @@ class _HomeScreenState extends State<HomeScreen> {
                           color: _neuBg,
                           shape: BoxShape.circle,
                           boxShadow: neuExtrudedShadows(distance: 2, blur: 5),
-                          border: Border.all(color: Colors.white, width: 1.2),
+                          border: Border.all(color: AppColors.borderDark, width: 1.2),
                         ),
                         child: Center(
                           child: Text(
@@ -3729,7 +3763,7 @@ class _HomeScreenState extends State<HomeScreen> {
                           color: _neuBg,
                           shape: BoxShape.circle,
                           boxShadow: neuExtrudedShadows(distance: 2, blur: 5),
-                          border: Border.all(color: Colors.white, width: 1),
+                          border: Border.all(color: AppColors.borderDark, width: 1),
                         ),
                         child: Center(
                           child: _isLoadingWeather
@@ -3947,7 +3981,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 decoration: BoxDecoration(
                   color: _neuBg,
                   borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: Colors.white, width: 1.0),
+                  border: Border.all(color: AppColors.borderDark, width: 1.0),
                   boxShadow: neuExtrudedShadows(distance: 2, blur: 5),
                 ),
                 child: Row(
@@ -3977,7 +4011,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 decoration: BoxDecoration(
                   color: _neuBg,
                   borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: Colors.white, width: 1.0),
+                  border: Border.all(color: AppColors.borderDark, width: 1.0),
                   boxShadow: neuExtrudedShadows(distance: 2, blur: 5),
                 ),
                 child: Row(
@@ -4012,7 +4046,7 @@ class _HomeScreenState extends State<HomeScreen> {
           color: _neuBg,
           borderRadius: BorderRadius.circular(26),
           boxShadow: neuExtrudedShadows(distance: 6, blur: 18),
-          border: Border.all(color: Colors.white, width: 1.3),
+          border: Border.all(color: AppColors.borderDark, width: 1.3),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -4030,7 +4064,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         color: _neuBg,
                         shape: BoxShape.circle,
                         boxShadow: neuExtrudedShadows(distance: 2, blur: 5),
-                        border: Border.all(color: Colors.white, width: 1.2),
+                        border: Border.all(color: AppColors.borderDark, width: 1.2),
                       ),
                       child: const Icon(Icons.wb_sunny_rounded, color: _neuYellow, size: 20),
                     ),
@@ -4236,7 +4270,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 decoration: BoxDecoration(
                   color: _neuBg,
                   borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: Colors.white, width: 1.0),
+                  border: Border.all(color: AppColors.borderDark, width: 1.0),
                   boxShadow: neuExtrudedShadows(distance: 2, blur: 5),
                 ),
                 child: Row(
@@ -4280,23 +4314,22 @@ class _HomeScreenState extends State<HomeScreen> {
               Row(
                 children: [
                   Container(
-                    width: 32,
-                    height: 32,
+                    width: 30,
+                    height: 30,
                     decoration: BoxDecoration(
-                      color: _neuBg,
-                      shape: BoxShape.circle,
-                      border: Border.all(color: Colors.white, width: 1.2),
-                      boxShadow: neuExtrudedShadows(distance: 2, blur: 4),
+                      color: const Color(0xFF1F2D3D),
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(color: const Color(0xFF2B3B4E), width: 1),
                     ),
-                    child: const Icon(Icons.history_rounded, color: _neuCobalt, size: 16),
+                    child: const Icon(Icons.history_rounded, color: Color(0xFF38BDF8), size: 16),
                   ),
-                  const SizedBox(width: 8),
+                  const SizedBox(width: 10),
                   const Text(
                     'ប្លង់ដីបានវាស់ចុងក្រោយ',
                     style: TextStyle(
-                      color: _neuTextDark,
+                      color: Color(0xFFF8FAFC),
                       fontSize: 15,
-                      fontWeight: FontWeight.w900,
+                      fontWeight: FontWeight.w800,
                     ),
                   ),
                 ],
@@ -4306,12 +4339,12 @@ class _HomeScreenState extends State<HomeScreen> {
                   onTap: () {
                     setState(() => _currentNavIndex = 4);
                   },
-                  child: Text(
-                    'មើលទាំងអស់ >',
+                  child: const Text(
+                    'មើលទាំងអស់ ›',
                     style: TextStyle(
-                      color: AppTheme.currentPrimary,
+                      color: Color(0xFF38BDF8),
                       fontSize: 12,
-                      fontWeight: FontWeight.w800,
+                      fontWeight: FontWeight.w700,
                     ),
                   ),
                 ),
@@ -4322,45 +4355,57 @@ class _HomeScreenState extends State<HomeScreen> {
           if (_recentMeasurements.isEmpty)
             Container(
               width: double.infinity,
-              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 18),
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 22),
               decoration: BoxDecoration(
-                color: _neuBg,
+                gradient: const LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [
+                    Color(0xFF18222F),
+                    Color(0xFF131B24),
+                  ],
+                ),
                 borderRadius: BorderRadius.circular(22),
-                border: Border.all(color: Colors.white, width: 1.2),
-                boxShadow: neuExtrudedShadows(distance: 3, blur: 8),
+                border: Border.all(color: const Color(0xFF263547), width: 1.2),
               ),
               child: Column(
                 children: [
                   Container(
-                    width: 44,
-                    height: 44,
+                    width: 48,
+                    height: 48,
                     decoration: BoxDecoration(
-                      color: _neuBg,
+                      color: const Color(0xFF1F2D3D),
                       shape: BoxShape.circle,
-                      border: Border.all(color: Colors.white, width: 1.2),
-                      boxShadow: neuExtrudedShadows(distance: 2, blur: 5),
+                      border: Border.all(
+                        color: const Color(0xFF84CC16).withOpacity(0.5),
+                        width: 1.4,
+                      ),
                     ),
-                    child: Icon(Icons.location_on_rounded, color: _neuCobalt, size: 22),
+                    child: const Icon(
+                      Icons.add_location_alt_rounded,
+                      color: Color(0xFFA3E635),
+                      size: 22,
+                    ),
                   ),
-                  const SizedBox(height: 10),
+                  const SizedBox(height: 12),
                   const Text(
                     'មិនទាន់មានប្លង់ដីដែលបានរក្សាទុកនៅឡើយទេ',
                     style: TextStyle(
-                      color: _neuTextDark,
-                      fontSize: 13,
-                      fontWeight: FontWeight.bold,
+                      color: Color(0xFFF1F5F9),
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w700,
                     ),
                   ),
-                  const SizedBox(height: 4),
+                  const SizedBox(height: 5),
                   const Text(
                     'ចុចចាប់ផ្តើមវាស់ដីថ្មី ឬសាកល្បងប្លង់ដីគំរូខាងក្រោម!',
                     textAlign: TextAlign.center,
                     style: TextStyle(
-                      color: _neuTextMuted,
-                      fontSize: 11,
+                      color: Color(0xFF8FA3B8),
+                      fontSize: 11.5,
                     ),
                   ),
-                  const SizedBox(height: 14),
+                  const SizedBox(height: 16),
                   Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
@@ -4372,27 +4417,34 @@ class _HomeScreenState extends State<HomeScreen> {
                           });
                         },
                         child: Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
                           decoration: BoxDecoration(
-                            gradient: LinearGradient(
-                              colors: [_neuCobalt, _neuCobaltDark],
+                            gradient: const LinearGradient(
+                              colors: [Color(0xFF2563EB), Color(0xFF1D4ED8)],
                             ),
                             borderRadius: BorderRadius.circular(14),
                             boxShadow: [
                               BoxShadow(
-                                color: _neuCobalt.withOpacity(0.35),
-                                blurRadius: 6,
-                                offset: const Offset(0, 2),
+                                color: const Color(0xFF2563EB).withOpacity(0.32),
+                                blurRadius: 10,
+                                offset: const Offset(0, 3),
                               ),
                             ],
                           ),
-                          child: const Text(
-                            '+ វាស់ដីថ្មី',
-                            style: TextStyle(
-                              color: Colors.white,
-                              fontSize: 12,
-                              fontWeight: FontWeight.w900,
-                            ),
+                          child: const Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(Icons.add_rounded, color: Colors.white, size: 16),
+                              SizedBox(width: 4),
+                              Text(
+                                'វាស់ដីថ្មី',
+                                style: TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                            ],
                           ),
                         ),
                       ),
@@ -4400,20 +4452,26 @@ class _HomeScreenState extends State<HomeScreen> {
                       GestureDetector(
                         onTap: _loadSampleParcel,
                         child: Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
                           decoration: BoxDecoration(
-                            color: _neuBg,
+                            color: const Color(0xFF1F2D3D),
                             borderRadius: BorderRadius.circular(14),
-                            border: Border.all(color: Colors.white, width: 1.2),
-                            boxShadow: neuExtrudedShadows(distance: 2, blur: 4),
+                            border: Border.all(color: const Color(0xFF2B3B4E), width: 1),
                           ),
-                          child: const Text(
-                            '⚡ ប្លង់គំរូ',
-                            style: TextStyle(
-                              color: _neuTextDark,
-                              fontSize: 12,
-                              fontWeight: FontWeight.w800,
-                            ),
+                          child: const Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(Icons.bolt_rounded, color: Color(0xFFFBBF24), size: 16),
+                              SizedBox(width: 4),
+                              Text(
+                                'ប្លង់គំរូ',
+                                style: TextStyle(
+                                  color: Color(0xFFF1F5F9),
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                            ],
                           ),
                         ),
                       ),
@@ -4433,7 +4491,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 decoration: BoxDecoration(
                   color: _neuBg,
                   borderRadius: BorderRadius.circular(20),
-                  border: Border.all(color: Colors.white, width: 1.2),
+                  border: Border.all(color: AppColors.borderDark, width: 1.2),
                   boxShadow: neuExtrudedShadows(distance: 3, blur: 8),
                 ),
                 child: Row(
@@ -4444,7 +4502,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       decoration: BoxDecoration(
                         color: _neuBg,
                         shape: BoxShape.circle,
-                        border: Border.all(color: Colors.white, width: 1.2),
+                        border: Border.all(color: AppColors.borderDark, width: 1.2),
                         boxShadow: neuExtrudedShadows(distance: 2, blur: 5),
                       ),
                       child: Icon(
@@ -4492,7 +4550,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         decoration: BoxDecoration(
                           color: _neuBg,
                           borderRadius: BorderRadius.circular(12),
-                          border: Border.all(color: Colors.white, width: 1),
+                          border: Border.all(color: AppColors.borderDark, width: 1),
                           boxShadow: neuExtrudedShadows(distance: 2, blur: 4),
                         ),
                         child: Row(
@@ -4778,7 +4836,7 @@ class _HomeScreenState extends State<HomeScreen> {
         decoration: BoxDecoration(
           color: _neuBg,
           borderRadius: const BorderRadius.vertical(top: Radius.circular(34)),
-          border: Border.all(color: Colors.white, width: 1.5),
+          border: Border.all(color: AppColors.borderDark, width: 1.5),
           boxShadow: [
             BoxShadow(
               color: _neuDarkShadow.withOpacity(0.55),
@@ -4815,7 +4873,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   decoration: BoxDecoration(
                     color: _neuBg,
                     shape: BoxShape.circle,
-                    border: Border.all(color: Colors.white, width: 1.5),
+                    border: Border.all(color: AppColors.borderDark, width: 1.5),
                     boxShadow: neuExtrudedShadows(distance: 2.5, blur: 6),
                   ),
                   child: const Icon(Icons.layers_rounded, color: _neuCobalt, size: 22),
@@ -4860,7 +4918,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       decoration: BoxDecoration(
                         color: _neuBg,
                         borderRadius: BorderRadius.circular(20),
-                        border: Border.all(color: Colors.white, width: 1.5),
+                        border: Border.all(color: AppColors.borderDark, width: 1.5),
                         boxShadow: neuExtrudedShadows(distance: 2.5, blur: 6),
                       ),
                       child: const Center(
@@ -4942,7 +5000,7 @@ class _HomeScreenState extends State<HomeScreen> {
             decoration: BoxDecoration(
               color: _neuBg,
               borderRadius: const BorderRadius.vertical(top: Radius.circular(34)),
-              border: Border.all(color: Colors.white, width: 1.5),
+              border: Border.all(color: AppColors.borderDark, width: 1.5),
               boxShadow: [
                 BoxShadow(
                   color: _neuDarkShadow.withOpacity(0.55),
@@ -4988,7 +5046,7 @@ class _HomeScreenState extends State<HomeScreen> {
                               end: Alignment.bottomRight,
                             ),
                             shape: BoxShape.circle,
-                            border: Border.all(color: Colors.white, width: 1.2),
+                            border: Border.all(color: AppColors.borderDark, width: 1.2),
                             boxShadow: [
                               BoxShadow(
                                 color: _neuCobalt.withOpacity(0.35),
@@ -5032,7 +5090,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         decoration: BoxDecoration(
                           color: _neuBg,
                           shape: BoxShape.circle,
-                          border: Border.all(color: Colors.white, width: 1.2),
+                          border: Border.all(color: AppColors.borderDark, width: 1.2),
                           boxShadow: neuExtrudedShadows(distance: 2, blur: 5),
                         ),
                         child: const Icon(Icons.close_rounded, color: _neuTextMuted, size: 18),
@@ -5221,7 +5279,7 @@ class _HomeScreenState extends State<HomeScreen> {
                           decoration: BoxDecoration(
                             color: _neuBg,
                             borderRadius: BorderRadius.circular(18),
-                            border: Border.all(color: Colors.white, width: 1.3),
+                            border: Border.all(color: AppColors.borderDark, width: 1.3),
                             boxShadow: neuExtrudedShadows(distance: 2.5, blur: 6),
                           ),
                           child: const Row(
@@ -5259,7 +5317,7 @@ class _HomeScreenState extends State<HomeScreen> {
                               end: Alignment.bottomRight,
                             ),
                             borderRadius: BorderRadius.circular(18),
-                            border: Border.all(color: Colors.white, width: 1.2),
+                            border: Border.all(color: AppColors.borderDark, width: 1.2),
                             boxShadow: [
                               BoxShadow(
                                 color: _neuCobalt.withOpacity(0.4),
@@ -5306,7 +5364,7 @@ class _HomeScreenState extends State<HomeScreen> {
         decoration: BoxDecoration(
           color: _neuBg,
           borderRadius: const BorderRadius.vertical(top: Radius.circular(34)),
-          border: Border.all(color: Colors.white, width: 1.5),
+          border: Border.all(color: AppColors.borderDark, width: 1.5),
           boxShadow: [
             BoxShadow(
               color: _neuDarkShadow.withOpacity(0.55),
@@ -5342,7 +5400,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   decoration: BoxDecoration(
                     color: _neuBg,
                     shape: BoxShape.circle,
-                    border: Border.all(color: Colors.white, width: 1.5),
+                    border: Border.all(color: AppColors.borderDark, width: 1.5),
                     boxShadow: neuExtrudedShadows(distance: 2.5, blur: 6),
                   ),
                   child: const Icon(Icons.gps_fixed_rounded, color: _neuCobalt, size: 22),
@@ -5429,7 +5487,7 @@ class _HomeScreenState extends State<HomeScreen> {
           decoration: BoxDecoration(
             color: _neuBg,
             borderRadius: const BorderRadius.vertical(top: Radius.circular(34)),
-            border: Border.all(color: Colors.white, width: 1.5),
+            border: Border.all(color: AppColors.borderDark, width: 1.5),
             boxShadow: [
               BoxShadow(
                 color: _neuDarkShadow.withOpacity(0.55),
@@ -5467,7 +5525,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         end: Alignment.bottomRight,
                       ),
                       borderRadius: BorderRadius.circular(14),
-                      border: Border.all(color: Colors.white, width: 1.2),
+                      border: Border.all(color: AppColors.borderDark, width: 1.2),
                       boxShadow: [
                         BoxShadow(
                           color: const Color(0xFFE11D48).withOpacity(0.35),
@@ -5674,7 +5732,7 @@ class _HomeScreenState extends State<HomeScreen> {
         decoration: BoxDecoration(
           color: _neuBg,
           borderRadius: const BorderRadius.vertical(top: Radius.circular(34)),
-          border: Border.all(color: Colors.white, width: 1.5),
+          border: Border.all(color: AppColors.borderDark, width: 1.5),
           boxShadow: [
             BoxShadow(
               color: _neuDarkShadow.withOpacity(0.55),
@@ -5710,7 +5768,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   decoration: BoxDecoration(
                     color: _neuBg,
                     shape: BoxShape.circle,
-                    border: Border.all(color: Colors.white, width: 1.5),
+                    border: Border.all(color: AppColors.borderDark, width: 1.5),
                     boxShadow: neuExtrudedShadows(distance: 2.5, blur: 6),
                   ),
                   child: const Icon(Icons.straighten_rounded, color: _neuCobalt, size: 22),
@@ -5753,7 +5811,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       decoration: BoxDecoration(
                         color: _neuBg,
                         borderRadius: BorderRadius.circular(20),
-                        border: Border.all(color: Colors.white, width: 1.5),
+                        border: Border.all(color: AppColors.borderDark, width: 1.5),
                         boxShadow: neuExtrudedShadows(distance: 2.5, blur: 6),
                       ),
                       child: const Center(
@@ -5819,7 +5877,7 @@ class _HomeScreenState extends State<HomeScreen> {
       decoration: BoxDecoration(
         color: _neuBg,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: Colors.white, width: 1.2),
+        border: Border.all(color: AppColors.borderDark, width: 1.2),
         boxShadow: neuExtrudedShadows(distance: 2.5, blur: 6),
       ),
       child: Row(
@@ -5860,7 +5918,7 @@ class _HomeScreenState extends State<HomeScreen> {
       decoration: BoxDecoration(
         color: _neuBg,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: Colors.white, width: 1.2),
+        border: Border.all(color: AppColors.borderDark, width: 1.2),
         boxShadow: neuExtrudedShadows(distance: 2.5, blur: 6),
       ),
       child: Column(
@@ -6044,7 +6102,7 @@ class _HomeScreenState extends State<HomeScreen> {
       decoration: BoxDecoration(
         color: _neuBg,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: Colors.white, width: 1.2),
+        border: Border.all(color: AppColors.borderDark, width: 1.2),
         boxShadow: neuExtrudedShadows(distance: 2.5, blur: 6),
       ),
       child: Row(
@@ -6055,7 +6113,7 @@ class _HomeScreenState extends State<HomeScreen> {
             decoration: BoxDecoration(
               color: _neuBg,
               shape: BoxShape.circle,
-              border: Border.all(color: Colors.white, width: 1.2),
+              border: Border.all(color: AppColors.borderDark, width: 1.2),
               boxShadow: neuExtrudedShadows(distance: 2, blur: 4),
             ),
             child: const Icon(Icons.location_on_rounded, color: _neuCobalt, size: 18),
@@ -6083,155 +6141,229 @@ class _HomeScreenState extends State<HomeScreen> {
   // 7. FLOATING BOTTOM BAR (Neumorphic Ceramic Soft UI Floating Capsule)
   // ─────────────────────────────────────────────────────────────
   Widget _buildFloatingBottomBar() {
-    return Container(
-      height: 70,
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-      decoration: BoxDecoration(
-        color: _neuBg,
-        borderRadius: BorderRadius.circular(40),
-        boxShadow: neuExtrudedShadows(distance: 8, blur: 24),
-        border: Border.all(
-          color: Colors.white,
-          width: 1.6,
+    final bool isProfileSelected = _currentNavIndex == 4;
+
+    return Row(
+      children: [
+        // 1. Main Frosted Dark Glass Pill (4 Primary Tabs)
+        Expanded(
+          child: Container(
+            height: 64,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(34),
+              boxShadow: const [
+                BoxShadow(
+                  color: Color(0x55000000),
+                  blurRadius: 20,
+                  offset: Offset(0, 8),
+                ),
+              ],
+            ),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(34),
+              child: BackdropFilter(
+                filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
+                  decoration: BoxDecoration(
+                    color: const Color(0xBA2D323B),
+                    borderRadius: BorderRadius.circular(34),
+                    border: Border.all(
+                      color: Colors.white.withOpacity(0.16),
+                      width: 1.0,
+                    ),
+                  ),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      _buildNavButton(
+                        index: 0,
+                        icon: _currentNavIndex == 0
+                            ? Icons.space_dashboard_rounded
+                            : Icons.space_dashboard_outlined,
+                        accentColor: const Color(0xFF38BDF8),
+                        tooltip: 'ទំព័រដើម',
+                        onTap: () {
+                          setState(() => _currentNavIndex = 0);
+                          _loadLatestMeasurement();
+                          _fetchLiveRealWorldWeather();
+                        },
+                      ),
+                      _buildNavButton(
+                        index: 1,
+                        icon: _currentNavIndex == 1
+                            ? Icons.explore_rounded
+                            : Icons.explore_outlined,
+                        accentColor: const Color(0xFFA3E635),
+                        tooltip: 'វាស់ដីលើផែនទី',
+                        onTap: () {
+                          setState(() => _currentNavIndex = 1);
+                        },
+                      ),
+                      _buildNavButton(
+                        index: 2,
+                        icon: _currentNavIndex == 2
+                            ? Icons.calculate_rounded
+                            : Icons.calculate_outlined,
+                        accentColor: const Color(0xFFFBBF24),
+                        tooltip: 'គិតតម្លៃដី',
+                        onTap: () {
+                          setState(() => _currentNavIndex = 2);
+                        },
+                      ),
+                      _buildNavButton(
+                        index: 3,
+                        icon: _currentNavIndex == 3
+                            ? Icons.bookmarks_rounded
+                            : Icons.bookmarks_outlined,
+                        accentColor: const Color(0xFFC084FC),
+                        tooltip: 'ប្រវត្តិប្លង់ដី',
+                        onTap: () {
+                          setState(() => _currentNavIndex = 3);
+                        },
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
         ),
-      ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-        children: [
-          // 1. Home
-          _buildNavButton(
-            index: 0,
-            icon: Icons.home_rounded,
-            tooltip: 'ទំព័រដើម',
-            onTap: () {
-              setState(() => _currentNavIndex = 0);
-              _loadLatestMeasurement();
-              _fetchLiveRealWorldWeather();
-            },
+        const SizedBox(width: 12),
+
+        // 2. Separate Right Circular Glass Button (Profile & Settings)
+        GestureDetector(
+          onTap: () {
+            setState(() => _currentNavIndex = 4);
+          },
+          child: Container(
+            width: 64,
+            height: 64,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              boxShadow: [
+                const BoxShadow(
+                  color: Color(0x55000000),
+                  blurRadius: 20,
+                  offset: Offset(0, 8),
+                ),
+                if (isProfileSelected)
+                  BoxShadow(
+                    color: const Color(0xFF84CC16).withOpacity(0.28),
+                    blurRadius: 14,
+                  ),
+              ],
+            ),
+            child: ClipOval(
+              child: BackdropFilter(
+                filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 240),
+                  curve: Curves.easeOutCubic,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: isProfileSelected
+                        ? const Color(0xFF84CC16).withOpacity(0.22)
+                        : const Color(0xBA2D323B),
+                    border: Border.all(
+                      color: isProfileSelected
+                          ? const Color(0xFFA3E635).withOpacity(0.65)
+                          : Colors.white.withOpacity(0.16),
+                      width: isProfileSelected ? 1.4 : 1.0,
+                    ),
+                  ),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(
+                        isProfileSelected
+                            ? Icons.person_rounded
+                            : Icons.person_outline_rounded,
+                        color: isProfileSelected
+                            ? Colors.white
+                            : Colors.white.withOpacity(0.82),
+                        size: 24,
+                      ),
+                      if (isProfileSelected) ...[
+                        const SizedBox(height: 3),
+                        Container(
+                          width: 4.5,
+                          height: 4.5,
+                          decoration: const BoxDecoration(
+                            color: Color(0xFFA3E635),
+                            shape: BoxShape.circle,
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              ),
+            ),
           ),
-          // 2. Measure Map (Pin - Primary Surveyor Tool)
-          _buildNavButton(
-            index: 1,
-            icon: Icons.location_on_rounded,
-            tooltip: 'វាស់ដីលើផែនទី',
-            onTap: () {
-              setState(() => _currentNavIndex = 1);
-            },
-          ),
-          // 3. Price Calculator (Dedicated Screen)
-          _buildNavButton(
-            index: 2,
-            icon: Icons.calculate_rounded,
-            tooltip: 'គិតតម្លៃដី',
-            onTap: () {
-              setState(() => _currentNavIndex = 2);
-            },
-          ),
-          // 4. Land History / Bookmark
-          _buildNavButton(
-            index: 3,
-            icon: Icons.bookmark_rounded,
-            tooltip: 'ប្រវត្តិប្លង់ដី',
-            onTap: () {
-              setState(() => _currentNavIndex = 3);
-            },
-          ),
-          // 5. Settings / Profile
-          _buildNavButton(
-            index: 4,
-            icon: Icons.settings_rounded,
-            tooltip: 'គណនី & កំណត់',
-            onTap: () {
-              setState(() => _currentNavIndex = 4);
-            },
-          ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 
   Widget _buildNavButton({
     required int index,
     required IconData icon,
+    required Color accentColor,
     required String tooltip,
     required VoidCallback onTap,
   }) {
     final isSelected = _currentNavIndex == index;
 
-    return GestureDetector(
-      onTap: onTap,
-      behavior: HitTestBehavior.opaque,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 280),
-        curve: Curves.easeOutCubic,
-        width: isSelected ? 54 : 48,
-        height: isSelected ? 54 : 48,
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          gradient: isSelected
-              ? LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: [AppTheme.currentPrimary, AppTheme.currentPrimaryDark],
-                )
-              : null,
-          color: isSelected ? null : _neuBg,
-          border: Border.all(
-            color: Colors.white,
-            width: isSelected ? 1.8 : 1.2,
+    return Expanded(
+      child: GestureDetector(
+        onTap: onTap,
+        behavior: HitTestBehavior.opaque,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 240),
+          curve: Curves.easeOutCubic,
+          height: 52,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(28),
+            color: isSelected
+                ? accentColor.withOpacity(0.18)
+                : Colors.transparent,
+            border: isSelected
+                ? Border.all(
+                    color: accentColor.withOpacity(0.45),
+                    width: 1.0,
+                  )
+                : null,
           ),
-          boxShadow: isSelected
-              ? [
-                  BoxShadow(
-                    color: AppTheme.currentPrimary.withOpacity(0.55),
-                    blurRadius: 16,
-                    offset: const Offset(0, 5),
-                  ),
-                  const BoxShadow(
-                    color: _neuLightShadow,
-                    blurRadius: 6,
-                    offset: Offset(-2, -2),
-                  ),
-                ]
-              : neuExtrudedShadows(distance: 3.5, blur: 9),
-        ),
-        child: Stack(
-          alignment: Alignment.center,
-          children: [
-            Icon(
-              icon,
-              color: isSelected ? Colors.white : AppTheme.currentPrimary,
-              size: isSelected ? 28 : 26,
-              shadows: isSelected
-                  ? const [
-                      Shadow(
-                        color: Colors.black38,
-                        blurRadius: 4,
-                        offset: Offset(0, 1.5),
-                      ),
-                    ]
-                  : null,
-            ),
-            if (isSelected)
-              Positioned(
-                bottom: 4,
-                child: Container(
-                  width: 5.5,
-                  height: 5.5,
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(
+                icon,
+                color: isSelected
+                    ? Colors.white
+                    : Colors.white.withOpacity(0.68),
+                size: isSelected ? 23 : 22,
+              ),
+              if (isSelected) ...[
+                const SizedBox(height: 3),
+                Container(
+                  width: 5,
+                  height: 5,
                   decoration: BoxDecoration(
+                    color: accentColor,
                     shape: BoxShape.circle,
-                    color: _neuYellow,
                     boxShadow: [
                       BoxShadow(
-                        color: _neuYellow.withOpacity(0.9),
+                        color: accentColor.withOpacity(0.8),
                         blurRadius: 6,
-                        spreadRadius: 1,
                       ),
                     ],
                   ),
                 ),
-              ),
-          ],
+              ],
+            ],
+          ),
         ),
       ),
     );
@@ -6553,7 +6685,7 @@ class _HomeScreenState extends State<HomeScreen> {
                               decoration: BoxDecoration(
                                 color: _neuBg,
                                 borderRadius: BorderRadius.circular(14),
-                                border: Border.all(color: Colors.white, width: 1.2),
+                                border: Border.all(color: AppColors.borderDark, width: 1.2),
                                 boxShadow: neuExtrudedShadows(distance: 2, blur: 5),
                               ),
                               child: Row(
@@ -6635,7 +6767,7 @@ class _HomeScreenState extends State<HomeScreen> {
             decoration: BoxDecoration(
               color: _neuBg,
               borderRadius: BorderRadius.circular(28),
-              border: Border.all(color: Colors.white, width: 1.5),
+              border: Border.all(color: AppColors.borderDark, width: 1.5),
               boxShadow: neuExtrudedShadows(distance: 4, blur: 12),
             ),
             child: Row(
@@ -6648,7 +6780,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     decoration: BoxDecoration(
                       color: _neuBg,
                       shape: BoxShape.circle,
-                      border: Border.all(color: Colors.white, width: 1.2),
+                      border: Border.all(color: AppColors.borderDark, width: 1.2),
                       boxShadow: neuExtrudedShadows(distance: 2, blur: 5),
                     ),
                     child: const Icon(Icons.arrow_back_ios_new_rounded, color: _neuCobalt, size: 16),
@@ -6686,7 +6818,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     decoration: BoxDecoration(
                       color: _neuBg,
                       borderRadius: BorderRadius.circular(16),
-                      border: Border.all(color: Colors.white, width: 1.2),
+                      border: Border.all(color: AppColors.borderDark, width: 1.2),
                       boxShadow: neuExtrudedShadows(distance: 2.5, blur: 6),
                     ),
                     child: Text(
@@ -6814,7 +6946,7 @@ class _HomeScreenState extends State<HomeScreen> {
           decoration: BoxDecoration(
             color: _neuBg,
             borderRadius: BorderRadius.circular(24),
-            border: Border.all(color: Colors.white, width: 1.5),
+            border: Border.all(color: AppColors.borderDark, width: 1.5),
             boxShadow: neuExtrudedShadows(distance: 4, blur: 14),
           ),
           child: Row(
@@ -6886,7 +7018,7 @@ class _HomeScreenState extends State<HomeScreen> {
           decoration: BoxDecoration(
             color: _neuBg,
             borderRadius: BorderRadius.circular(22),
-            border: Border.all(color: Colors.white, width: 1.5),
+            border: Border.all(color: AppColors.borderDark, width: 1.5),
             boxShadow: neuExtrudedShadows(distance: 3.5, blur: 10),
           ),
           child: Column(
@@ -7084,7 +7216,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     decoration: BoxDecoration(
                       color: _neuBg,
                       shape: BoxShape.circle,
-                      border: Border.all(color: Colors.white, width: 1.2),
+                      border: Border.all(color: AppColors.borderDark, width: 1.2),
                       boxShadow: neuExtrudedShadows(distance: 2.5, blur: 6),
                     ),
                     child: const Icon(Icons.remove, color: _neuCobalt, size: 20),
@@ -7121,7 +7253,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     decoration: BoxDecoration(
                       color: _neuBg,
                       shape: BoxShape.circle,
-                      border: Border.all(color: Colors.white, width: 1.2),
+                      border: Border.all(color: AppColors.borderDark, width: 1.2),
                       boxShadow: neuExtrudedShadows(distance: 2.5, blur: 6),
                     ),
                     child: const Icon(Icons.add, color: _neuCobalt, size: 20),
@@ -7185,7 +7317,7 @@ class _HomeScreenState extends State<HomeScreen> {
           decoration: BoxDecoration(
             color: _neuBg,
             borderRadius: BorderRadius.circular(22),
-            border: Border.all(color: Colors.white, width: 1.5),
+            border: Border.all(color: AppColors.borderDark, width: 1.5),
             boxShadow: neuExtrudedShadows(distance: 3.5, blur: 10),
           ),
           child: Column(
@@ -7287,7 +7419,7 @@ class _HomeScreenState extends State<HomeScreen> {
           decoration: BoxDecoration(
             color: _neuBg,
             borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: Colors.white, width: 1.2),
+            border: Border.all(color: AppColors.borderDark, width: 1.2),
             boxShadow: neuExtrudedShadows(distance: 2, blur: 5),
           ),
           child: Center(
@@ -7439,7 +7571,7 @@ class _HomeScreenState extends State<HomeScreen> {
             decoration: BoxDecoration(
               color: _neuBg,
               borderRadius: BorderRadius.circular(24),
-              border: Border.all(color: Colors.white, width: 1.5),
+              border: Border.all(color: AppColors.borderDark, width: 1.5),
               boxShadow: neuExtrudedShadows(distance: 6, blur: 18),
             ),
             child: Column(
@@ -7621,7 +7753,7 @@ class _HomeScreenState extends State<HomeScreen> {
         decoration: BoxDecoration(
           color: _neuBg,
           borderRadius: BorderRadius.circular(10),
-          border: Border.all(color: Colors.white, width: 1.2),
+          border: Border.all(color: AppColors.borderDark, width: 1.2),
           boxShadow: neuExtrudedShadows(distance: 1.5, blur: 3),
         ),
         child: Text(
@@ -7664,7 +7796,7 @@ class _HomeScreenState extends State<HomeScreen> {
           decoration: BoxDecoration(
             color: _neuBg,
             borderRadius: BorderRadius.circular(24),
-            border: Border.all(color: Colors.white, width: 1.5),
+            border: Border.all(color: AppColors.borderDark, width: 1.5),
             boxShadow: neuExtrudedShadows(distance: 4, blur: 14),
           ),
           child: Column(
@@ -7708,7 +7840,7 @@ class _HomeScreenState extends State<HomeScreen> {
                             decoration: BoxDecoration(
                               color: _neuBg,
                               borderRadius: BorderRadius.circular(10),
-                              border: Border.all(color: Colors.white, width: 1),
+                              border: Border.all(color: AppColors.borderDark, width: 1),
                               boxShadow: neuExtrudedShadows(distance: 1.5, blur: 3),
                             ),
                             child: const Row(
@@ -8204,7 +8336,7 @@ class _HomeScreenState extends State<HomeScreen> {
         decoration: BoxDecoration(
           color: _neuBg.withOpacity(0.97),
           borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: Colors.white, width: 1.2),
+          border: Border.all(color: AppColors.borderDark, width: 1.2),
           boxShadow: [
             BoxShadow(
               color: _neuCobalt.withOpacity(0.18),
@@ -8265,7 +8397,7 @@ class _HomeScreenState extends State<HomeScreen> {
       decoration: BoxDecoration(
         color: _neuBg,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: Colors.white, width: 1.2),
+        border: Border.all(color: AppColors.borderDark, width: 1.2),
         boxShadow: neuExtrudedShadows(distance: 2, blur: 5),
       ),
       child: Row(
@@ -8328,7 +8460,7 @@ class _HomeScreenState extends State<HomeScreen> {
               decoration: BoxDecoration(
                 color: _neuBg,
                 shape: BoxShape.circle,
-                border: Border.all(color: Colors.white, width: 1),
+                border: Border.all(color: AppColors.borderDark, width: 1),
                 boxShadow: neuExtrudedShadows(distance: 1.5, blur: 3),
               ),
               child: const Icon(Icons.remove, color: _neuCobalt, size: 14),
@@ -8390,7 +8522,7 @@ class _HomeScreenState extends State<HomeScreen> {
               decoration: BoxDecoration(
                 color: _neuBg,
                 shape: BoxShape.circle,
-                border: Border.all(color: Colors.white, width: 1),
+                border: Border.all(color: AppColors.borderDark, width: 1),
                 boxShadow: neuExtrudedShadows(distance: 1.5, blur: 3),
               ),
               child: const Icon(Icons.add, color: _neuCobalt, size: 14),
@@ -8449,7 +8581,7 @@ class _HomeScreenState extends State<HomeScreen> {
         decoration: BoxDecoration(
           color: _neuBg,
           borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: Colors.white, width: 1.2),
+          border: Border.all(color: AppColors.borderDark, width: 1.2),
           boxShadow: neuExtrudedShadows(distance: 2, blur: 4),
         ),
         child: Text(
@@ -8495,7 +8627,7 @@ class _HomeScreenState extends State<HomeScreen> {
         decoration: BoxDecoration(
           color: _neuBg,
           borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: Colors.white, width: 1.2),
+          border: Border.all(color: AppColors.borderDark, width: 1.2),
           boxShadow: neuExtrudedShadows(distance: 2, blur: 4),
         ),
         child: Text(
@@ -8534,7 +8666,7 @@ class _HomeScreenState extends State<HomeScreen> {
           decoration: BoxDecoration(
             color: _neuBg,
             borderRadius: BorderRadius.circular(24),
-            border: Border.all(color: Colors.white, width: 1.5),
+            border: Border.all(color: AppColors.borderDark, width: 1.5),
             boxShadow: neuExtrudedShadows(distance: 4, blur: 12),
           ),
           child: Column(
@@ -8611,7 +8743,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       gradient: isSel ? const LinearGradient(colors: [_neuCobalt, _neuCobaltDark]) : null,
                       color: isSel ? null : _neuBg,
                       borderRadius: BorderRadius.circular(14),
-                      border: Border.all(color: Colors.white, width: 1.2),
+                      border: Border.all(color: AppColors.borderDark, width: 1.2),
                       boxShadow: isSel
                           ? [BoxShadow(color: _neuCobalt.withOpacity(0.4), blurRadius: 8, offset: const Offset(0, 2))]
                           : neuExtrudedShadows(distance: 2, blur: 5),
@@ -8655,7 +8787,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       gradient: isSel ? const LinearGradient(colors: [_neuCobalt, _neuCobaltDark]) : null,
                       color: isSel ? null : _neuBg,
                       borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: Colors.white, width: 1.2),
+                      border: Border.all(color: AppColors.borderDark, width: 1.2),
                       boxShadow: isSel
                           ? [BoxShadow(color: _neuCobalt.withOpacity(0.4), blurRadius: 6, offset: const Offset(0, 2))]
                           : neuExtrudedShadows(distance: 2, blur: 4),
@@ -8699,7 +8831,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       gradient: isSel ? const LinearGradient(colors: [_neuCobalt, _neuCobaltDark]) : null,
                       color: isSel ? null : _neuBg,
                       borderRadius: BorderRadius.circular(14),
-                      border: Border.all(color: Colors.white, width: 1.2),
+                      border: Border.all(color: AppColors.borderDark, width: 1.2),
                       boxShadow: isSel
                           ? [BoxShadow(color: _neuCobalt.withOpacity(0.4), blurRadius: 8, offset: const Offset(0, 2))]
                           : neuExtrudedShadows(distance: 2, blur: 5),
@@ -8771,7 +8903,7 @@ class _HomeScreenState extends State<HomeScreen> {
           decoration: BoxDecoration(
             color: _neuBg,
             borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
-            border: Border.all(color: Colors.white, width: 1.5),
+            border: Border.all(color: AppColors.borderDark, width: 1.5),
             boxShadow: neuExtrudedShadows(distance: 8, blur: 20),
           ),
           child: Column(
@@ -8901,7 +9033,7 @@ class _HomeScreenState extends State<HomeScreen> {
           decoration: BoxDecoration(
             color: _neuBg,
             borderRadius: BorderRadius.circular(24),
-            border: Border.all(color: Colors.white, width: 1.5),
+            border: Border.all(color: AppColors.borderDark, width: 1.5),
             boxShadow: neuExtrudedShadows(distance: 4, blur: 14),
           ),
           child: Column(
@@ -9073,7 +9205,7 @@ class _HomeScreenState extends State<HomeScreen> {
           decoration: BoxDecoration(
             color: _neuBg,
             borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: Colors.white, width: 1.2),
+            border: Border.all(color: AppColors.borderDark, width: 1.2),
             boxShadow: neuExtrudedShadows(distance: 3, blur: 8),
           ),
           child: Column(
@@ -9115,7 +9247,7 @@ class _HomeScreenState extends State<HomeScreen> {
           decoration: BoxDecoration(
             color: _neuBg,
             borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: Colors.white, width: 1.2),
+            border: Border.all(color: AppColors.borderDark, width: 1.2),
             boxShadow: neuExtrudedShadows(distance: 3, blur: 8),
           ),
           child: Column(
@@ -9196,7 +9328,7 @@ class _HomeScreenState extends State<HomeScreen> {
                               decoration: BoxDecoration(
                                 color: _convertPricePerM2 == pr ? _neuCobalt : _neuBg,
                                 borderRadius: BorderRadius.circular(8),
-                                border: Border.all(color: Colors.white, width: 1),
+                                border: Border.all(color: AppColors.borderDark, width: 1),
                               ),
                               child: Text(
                                 '\$$pr',
@@ -9470,7 +9602,7 @@ class _HomeScreenState extends State<HomeScreen> {
         decoration: BoxDecoration(
           color: _neuBg,
           borderRadius: BorderRadius.circular(10),
-          border: Border.all(color: Colors.white, width: 1.2),
+          border: Border.all(color: AppColors.borderDark, width: 1.2),
           boxShadow: neuExtrudedShadows(distance: 1.5, blur: 3),
         ),
         child: Text(
@@ -9529,7 +9661,7 @@ class _HomeScreenState extends State<HomeScreen> {
       decoration: BoxDecoration(
         color: _neuBg,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: Colors.white, width: 1.2),
+        border: Border.all(color: AppColors.borderDark, width: 1.2),
         boxShadow: neuExtrudedShadows(distance: 2.5, blur: 6),
       ),
       child: Row(
@@ -9577,7 +9709,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   decoration: BoxDecoration(
                     color: isCopied ? const Color(0xFF10B981) : _neuBg,
                     shape: BoxShape.circle,
-                    border: Border.all(color: Colors.white, width: 1),
+                    border: Border.all(color: AppColors.borderDark, width: 1),
                     boxShadow: neuExtrudedShadows(distance: 1, blur: 2),
                   ),
                   child: Icon(
@@ -9608,7 +9740,7 @@ class _HomeScreenState extends State<HomeScreen> {
         decoration: BoxDecoration(
           color: _neuBg,
           borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: Colors.white, width: 1.2),
+          border: Border.all(color: AppColors.borderDark, width: 1.2),
           boxShadow: neuExtrudedShadows(distance: 2, blur: 4),
         ),
         child: Column(
@@ -9645,7 +9777,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 decoration: BoxDecoration(
                   color: _neuBg,
                   borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: Colors.white, width: 1.2),
+                  border: Border.all(color: AppColors.borderDark, width: 1.2),
                   boxShadow: neuExtrudedShadows(distance: 2, blur: 5),
                 ),
                 child: Row(
@@ -9674,7 +9806,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 decoration: BoxDecoration(
                   color: _neuBg,
                   borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: Colors.white, width: 1.2),
+                  border: Border.all(color: AppColors.borderDark, width: 1.2),
                   boxShadow: neuExtrudedShadows(distance: 2, blur: 5),
                 ),
                 child: Row(
@@ -9871,7 +10003,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 colors: [_neuCobalt, _neuCobaltDark],
               ),
               borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: Colors.white, width: 1.2),
+              border: Border.all(color: AppColors.borderDark, width: 1.2),
               boxShadow: [
                 BoxShadow(
                   color: _neuCobalt.withOpacity(0.35),
@@ -10265,5 +10397,248 @@ class _MathExpressionEvaluator {
     }
     if (start == _pos) throw Exception('Expected number at position $_pos');
     return double.parse(text.substring(start, _pos));
+  }
+}
+
+class _SpinningGlobePainter extends CustomPainter {
+  final double rotation;
+
+  _SpinningGlobePainter({required this.rotation});
+
+  // Real-world simplified continent polygons [latDeg, lonDeg]
+  static const List<List<List<double>>> _continents = [
+    // Eurasia
+    [
+      [36, -9], [43, -9], [50, 2], [55, 10], [60, 5], [70, 25], [68, 55],
+      [72, 105], [66, 170], [55, 160], [42, 142], [35, 136], [23, 114],
+      [10, 109], [2, 103], [16, 97], [22, 90], [8, 77], [24, 67],
+      [13, 44], [30, 34], [37, 27], [40, 18], [38, 12],
+    ],
+    // Africa
+    [
+      [35, -6], [37, 10], [31, 32], [12, 44], [11, 51], [-2, 41],
+      [-15, 40], [-26, 33], [-34, 20], [-22, 14], [-6, 12], [5, 8],
+      [5, -8], [15, -17], [26, -14],
+    ],
+    // Australia
+    [
+      [-12, 130], [-11, 142], [-25, 153], [-38, 148], [-35, 136],
+      [-33, 115], [-22, 114],
+    ],
+    // North America
+    [
+      [70, -162], [70, -95], [60, -65], [47, -53], [41, -70], [25, -80],
+      [29, -95], [20, -96], [15, -84], [9, -79], [16, -94], [23, -106],
+      [32, -117], [49, -125], [60, -148],
+    ],
+    // South America
+    [
+      [11, -75], [10, -62], [4, -51], [-5, -35], [-23, -42], [-38, -58],
+      [-54, -68], [-45, -75], [-18, -71], [-5, -81], [5, -77],
+    ],
+    // Greenland
+    [
+      [82, -35], [76, -19], [60, -44], [68, -53], [78, -68],
+    ],
+  ];
+
+  Offset _project(double latDeg, double lonDeg, Offset center, double radius) {
+    final lat = latDeg * math.pi / 180.0;
+    final lon = (lonDeg * math.pi / 180.0) + rotation;
+    final cosLat = math.cos(lat);
+    final sinLat = math.sin(lat);
+    final x = cosLat * math.sin(lon);
+    final y = -sinLat;
+    final z = cosLat * math.cos(lon);
+
+    // Pull back-hemisphere vertices smoothly onto the sphere rim
+    if (z < 0) {
+      final len = math.sqrt(x * x + y * y);
+      if (len > 0.0001) {
+        return Offset(
+          center.dx + radius * (x / len),
+          center.dy + radius * (y / len),
+        );
+      }
+    }
+    return Offset(center.dx + radius * x, center.dy + radius * y);
+  }
+
+  double _zDepth(double latDeg, double lonDeg) {
+    final lat = latDeg * math.pi / 180.0;
+    final lon = (lonDeg * math.pi / 180.0) + rotation;
+    return math.cos(lat) * math.cos(lon);
+  }
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final center = Offset(size.width / 2, size.height / 2);
+    final radius = size.width * 0.36;
+
+    // 1. Atmospheric Outer Halo
+    final haloPaint = Paint()
+      ..shader = RadialGradient(
+        colors: [
+          const Color(0xFF38BDF8).withOpacity(0.22),
+          const Color(0xFF2563EB).withOpacity(0.08),
+          Colors.transparent,
+        ],
+        stops: const [0.55, 0.78, 1.0],
+      ).createShader(Rect.fromCircle(center: center, radius: radius * 1.45));
+    canvas.drawCircle(center, radius * 1.45, haloPaint);
+
+    // 2. Tilted Orbit Ring (Back half)
+    canvas.save();
+    canvas.translate(center.dx, center.dy);
+    canvas.rotate(-0.32);
+    final orbitRect = Rect.fromCenter(
+      center: Offset.zero,
+      width: radius * 2.55,
+      height: radius * 0.72,
+    );
+    final orbitPaint = Paint()
+      ..color = const Color(0xFF38BDF8).withOpacity(0.28)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.2;
+    canvas.drawArc(orbitRect, math.pi, math.pi, false, orbitPaint);
+    canvas.restore();
+
+    // 3. Clip Sphere for Ocean, Grid & Continents
+    canvas.save();
+    canvas.clipPath(Path()..addOval(Rect.fromCircle(center: center, radius: radius)));
+
+    // Deep Ocean 3D Shading
+    final oceanPaint = Paint()
+      ..shader = RadialGradient(
+        center: const Alignment(-0.35, -0.35),
+        radius: 1.05,
+        colors: const [
+          Color(0xFF1D4ED8),
+          Color(0xFF0F294A),
+          Color(0xFF081220),
+        ],
+        stops: const [0.0, 0.55, 1.0],
+      ).createShader(Rect.fromCircle(center: center, radius: radius));
+    canvas.drawCircle(center, radius, oceanPaint);
+
+    // Subtle Latitude & Longitude Wireframe Grid
+    final gridPaint = Paint()
+      ..color = const Color(0xFF60A5FA).withOpacity(0.14)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 0.75;
+
+    for (int lat = -60; lat <= 60; lat += 30) {
+      final phi = lat * math.pi / 180.0;
+      final y = center.dy - radius * math.sin(phi);
+      final rx = radius * math.cos(phi);
+      canvas.drawLine(
+        Offset(center.dx - rx, y),
+        Offset(center.dx + rx, y),
+        gridPaint,
+      );
+    }
+
+    for (int i = 0; i < 6; i++) {
+      final lon = rotation + i * (math.pi / 6);
+      final scaleX = math.cos(lon);
+      final rect = Rect.fromCenter(
+        center: center,
+        width: (radius * 2 * scaleX).abs().clamp(1.0, radius * 2),
+        height: radius * 2,
+      );
+      canvas.drawOval(rect, gridPaint);
+    }
+
+    // Real-World Projected Continent Polygons
+    final landFillPaint = Paint()
+      ..color = const Color(0xFF10B981).withOpacity(0.45)
+      ..style = PaintingStyle.fill;
+    final landStrokePaint = Paint()
+      ..color = const Color(0xFF34D399).withOpacity(0.65)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.0
+      ..strokeJoin = StrokeJoin.round;
+
+    for (final poly in _continents) {
+      bool anyFront = false;
+      for (final pt in poly) {
+        if (_zDepth(pt[0], pt[1]) > 0.0) {
+          anyFront = true;
+          break;
+        }
+      }
+      if (!anyFront) continue;
+
+      final path = Path();
+      for (int i = 0; i < poly.length; i++) {
+        final p = _project(poly[i][0], poly[i][1], center, radius);
+        if (i == 0) {
+          path.moveTo(p.dx, p.dy);
+        } else {
+          path.lineTo(p.dx, p.dy);
+        }
+      }
+      path.close();
+      canvas.drawPath(path, landFillPaint);
+      canvas.drawPath(path, landStrokePaint);
+    }
+
+    // Glowing Cambodia GPS Beacon (11.55°N, 104.92°E)
+    final khZ = _zDepth(11.55, 104.92);
+    if (khZ > 0.05) {
+      final khPos = _project(11.55, 104.92, center, radius);
+      final beaconGlow = Paint()
+        ..color = const Color(0xFFA3E635).withOpacity(0.55 * khZ)
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 6);
+      canvas.drawCircle(khPos, 6.5, beaconGlow);
+      canvas.drawCircle(khPos, 3.0, Paint()..color = const Color(0xFFA3E635));
+    }
+
+    // Specular Rim & Inner Shadow
+    final rimPaint = Paint()
+      ..shader = RadialGradient(
+        center: const Alignment(-0.35, -0.35),
+        radius: 1.0,
+        colors: [
+          Colors.white.withOpacity(0.18),
+          Colors.transparent,
+          Colors.black.withOpacity(0.52),
+        ],
+        stops: const [0.0, 0.60, 1.0],
+      ).createShader(Rect.fromCircle(center: center, radius: radius));
+    canvas.drawCircle(center, radius, rimPaint);
+
+    canvas.restore();
+
+    // Crisp Sphere Rim Border
+    final sphereBorder = Paint()
+      ..color = const Color(0xFF38BDF8).withOpacity(0.45)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.2;
+    canvas.drawCircle(center, radius, sphereBorder);
+
+    // 4. Tilted Orbit Ring (Front half) & Orbiting GPS Satellite
+    canvas.save();
+    canvas.translate(center.dx, center.dy);
+    canvas.rotate(-0.32);
+    canvas.drawArc(orbitRect, 0, math.pi, false, orbitPaint);
+
+    final satAngle = rotation * 1.5;
+    final satX = (radius * 1.275) * math.cos(satAngle);
+    final satY = (radius * 0.36) * math.sin(satAngle);
+
+    final satGlow = Paint()
+      ..color = const Color(0xFFA3E635).withOpacity(0.5)
+      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 5);
+    canvas.drawCircle(Offset(satX, satY), 5.5, satGlow);
+
+    final satDot = Paint()..color = const Color(0xFFA3E635);
+    canvas.drawCircle(Offset(satX, satY), 3.2, satDot);
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(covariant _SpinningGlobePainter oldDelegate) {
+    return oldDelegate.rotation != rotation;
   }
 }

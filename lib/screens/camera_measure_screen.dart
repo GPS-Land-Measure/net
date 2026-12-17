@@ -618,7 +618,7 @@ class _CameraMeasureScreenState extends State<CameraMeasureScreen>
                           padding: const EdgeInsets.symmetric(vertical: 8),
                           decoration: BoxDecoration(
                             color: isSel
-                                ? const Color(0xFF1338BE)
+                                ? const Color(0xFF2563EB)
                                 : Colors.white12,
                             borderRadius: BorderRadius.circular(12),
                           ),

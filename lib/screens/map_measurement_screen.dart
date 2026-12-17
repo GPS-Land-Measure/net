@@ -1,5 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:ui';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
@@ -78,44 +80,27 @@ class MapMeasurementScreen extends StatefulWidget {
 }
 
 class _MapMeasurementScreenState extends State<MapMeasurementScreen> {
-  // Neumorphic Soft UI Palette
-  static const Color _neuBg = Color(0xFFE8ECF2);
-  static const Color _neuInputBg = Color(0xFFDFE4EC);
-  static const Color _neuDarkShadow = Color(0xFFA6B4C9);
-  static const Color _neuLightShadow = Color(0xFFFFFFFF);
-  static const Color _neuCobalt = Color(0xFF1338BE);
-  static const Color _neuCobaltDark = Color(0xFF0D2888);
-  static const Color _neuYellow = Color(0xFFF7B731);
-  static const Color _neuTextDark = Color(0xFF1E2638);
-  static const Color _neuTextMuted = Color(0xFF6B7A90);
+  // Obsidian Slate Dark Palette
+  static const Color _neuBg = AppColors.surfaceCard;
+  static const Color _neuInputBg = AppColors.surfaceSubtle;
+  static const Color _neuDarkShadow = AppColors.borderDark;
+  static const Color _neuCobalt = AppColors.primaryBlue;
+  static const Color _neuCobaltDark = AppColors.primaryBlueDark;
+  static const Color _neuYellow = AppColors.gold;
+  static const Color _neuTextDark = AppColors.textPrimary;
+  static const Color _neuTextMuted = AppColors.textMuted;
 
   static List<BoxShadow> neuExtrudedShadows({double distance = 4, double blur = 10}) {
-    return [
+    return const [
       BoxShadow(
-        color: _neuDarkShadow.withOpacity(0.55),
-        offset: Offset(distance, distance),
-        blurRadius: blur,
-      ),
-      BoxShadow(
-        color: _neuLightShadow,
-        offset: Offset(-distance, -distance),
-        blurRadius: blur,
+        color: Color(0x33000000),
+        offset: Offset(0, 2),
+        blurRadius: 8,
       ),
     ];
   }
 
-  static List<BoxShadow> neuRecessedShadows() => [
-        BoxShadow(
-          color: _neuDarkShadow.withOpacity(0.55),
-          offset: const Offset(1.5, 1.5),
-          blurRadius: 4,
-        ),
-        const BoxShadow(
-          color: _neuLightShadow,
-          offset: Offset(-1.5, -1.5),
-          blurRadius: 4,
-        ),
-      ];
+  static List<BoxShadow> neuRecessedShadows() => const [];
 
   late MeasureMode _mode;
   final MapController _mapController = MapController();
@@ -235,6 +220,7 @@ class _MapMeasurementScreenState extends State<MapMeasurementScreen> {
   double _gpsAltitude = 18.0;
   LatLng? _userLocation;
   bool _isGpsLocked = false;
+  bool _isLocatingGps = false;
 
   // High-Precision Multi-Sample GPS Averaging (វាស់មធ្យមភាគបង្កើនភាពសុក្រឹត)
   bool _enableHighPrecisionGps = true;
@@ -257,8 +243,8 @@ class _MapMeasurementScreenState extends State<MapMeasurementScreen> {
 
   // Parcel Color Palette
   final List<Color> _parcelColors = [
-    const Color(0xFF1338BE), // Cobalt Blue
-    const Color(0xFF10B981), // Emerald Green
+    const Color(0xFF2563EB), // Modern Blue
+    const Color(0xFF22C55E), // Emerald Green
     const Color(0xFFF59E0B), // Warm Amber
     const Color(0xFF8B5CF6), // Royal Purple
     const Color(0xFFEC4899), // Pink
@@ -268,7 +254,7 @@ class _MapMeasurementScreenState extends State<MapMeasurementScreen> {
   bool _hapticEnabled = true;
   bool _beepEnabled = true;
   bool _autoSaveEnabled = true;
-  Color _boundaryColor = const Color(0xFF1338BE);
+  Color _boundaryColor = const Color(0xFF2563EB);
   double _labelFontScale = 1.0;
   bool _useKhmerDigits = true;
 
@@ -295,23 +281,7 @@ class _MapMeasurementScreenState extends State<MapMeasurementScreen> {
       _autoSaveEnabled = prefs.getBool('pref_autosave') ?? true;
       _useKhmerDigits = (prefs.getString('pref_khmer_numerals') ?? 'true') == 'true';
       final colorName = prefs.getString('pref_color') ?? 'ខៀវរាជ (Cobalt Blue)';
-      if (colorName.contains('បៃតង')) {
-        _boundaryColor = const Color(0xFF059669); // Emerald Green
-      } else if (colorName.contains('ទឹកក្រូច') || colorName.contains('មាស')) {
-        _boundaryColor = const Color(0xFFD97706); // Golden Amber
-      } else if (colorName.contains('ផ្កាឈូក')) {
-        _boundaryColor = const Color(0xFFEC4899); // Rose Pink
-      } else if (colorName.contains('ក្រហម')) {
-        _boundaryColor = const Color(0xFFDC2626); // Ruby Red
-      } else if (colorName.contains('ស្វាយ')) {
-        _boundaryColor = const Color(0xFF7C3AED); // Royal Purple
-      } else if (colorName.contains('ផ្ទៃមេឃ') || colorName.contains('Cyan')) {
-        _boundaryColor = const Color(0xFF0284C7); // Cyan Sky
-      } else if (colorName.contains('លឿង')) {
-        _boundaryColor = const Color(0xFFEAB308); // Electric Yellow
-      } else {
-        _boundaryColor = const Color(0xFF1338BE); // Cobalt Blue
-      }
+      _boundaryColor = AppTheme.getColor(colorName);
 
       final fontName = prefs.getString('pref_font') ?? 'ស្តង់ដារ (Medium)';
       if (fontName.contains('តូច')) {
@@ -461,8 +431,10 @@ class _MapMeasurementScreenState extends State<MapMeasurementScreen> {
 
   Future<bool> _ensureLocationPermission() async {
     try {
-      bool serviceEnabled = await Geolocator.isLocationServiceEnabled();
-      if (!serviceEnabled) return false;
+      if (!kIsWeb) {
+        bool serviceEnabled = await Geolocator.isLocationServiceEnabled();
+        if (!serviceEnabled) return false;
+      }
 
       LocationPermission permission = await Geolocator.checkPermission();
       if (permission == LocationPermission.denied) {
@@ -479,7 +451,6 @@ class _MapMeasurementScreenState extends State<MapMeasurementScreen> {
   }
 
   void _safeMoveMap(LatLng target, [double? zoom]) {
-    if (!_isMapReady) return;
     try {
       double z = zoom ?? 17.5;
       if (zoom == null) {
@@ -493,34 +464,118 @@ class _MapMeasurementScreenState extends State<MapMeasurementScreen> {
     } catch (_) {}
   }
 
+  Future<Map<String, dynamic>?> _fetchRealNetworkLocation() async {
+    final endpoints = [
+      'https://ipwho.is/',
+      'https://freeipapi.com/api/json',
+      'https://ipapi.co/json/',
+    ];
+    for (final url in endpoints) {
+      try {
+        final res = await http.get(Uri.parse(url)).timeout(const Duration(seconds: 3));
+        if (res.statusCode == 200) {
+          final data = jsonDecode(res.body);
+          final lat = (data['latitude'] as num?)?.toDouble();
+          final lng = (data['longitude'] as num?)?.toDouble();
+          if (lat != null && lng != null && lat != 0 && lng != 0) {
+            final city = (data['city'] ?? data['cityName'] ?? '').toString();
+            return {'lat': lat, 'lng': lng, 'city': city};
+          }
+        }
+      } catch (_) {}
+    }
+    return null;
+  }
+
   Future<void> _requestLocationAndCenter({bool userInitiated = false}) async {
-    final hasPerm = await _ensureLocationPermission();
-    if (!hasPerm) return;
+    if (userInitiated && mounted) {
+      if (_userLocation != null) {
+        _safeMoveMap(_userLocation!, 18.0);
+        setState(() {
+          _currentCenter = _userLocation!;
+          _currentCenterNotifier.value = _userLocation!;
+        });
+      }
+      setState(() => _isLocatingGps = true);
+    }
 
     try {
-      // 1. Instant jump using last known position
-      final lastPos = await Geolocator.getLastKnownPosition();
-      if (lastPos != null && mounted) {
-        final loc = LatLng(lastPos.latitude, lastPos.longitude);
-        setState(() {
-          _circleCenter = loc;
-          _rectCenter = loc;
-          _currentCenter = loc;
-          _currentCenterNotifier.value = loc;
-          _userLocation = loc;
-          _gpsAccuracy = lastPos.accuracy;
-          _gpsAltitude = lastPos.altitude;
-          _isGpsLocked = true;
-        });
-        _safeMoveMap(loc, 17.5);
+      final hasPerm = await _ensureLocationPermission();
+      if (!hasPerm) {
+        if (_userLocation != null) {
+          _safeMoveMap(_userLocation!, 18.0);
+          return;
+        }
+        final netLoc = await _fetchRealNetworkLocation();
+        if (netLoc != null && mounted) {
+          final loc = LatLng(netLoc['lat'] as double, netLoc['lng'] as double);
+          final city = netLoc['city'] as String;
+          setState(() {
+            _circleCenter = loc;
+            _rectCenter = loc;
+            _currentCenter = loc;
+            _currentCenterNotifier.value = loc;
+            _userLocation = loc;
+            _gpsAccuracy = 500.0;
+            _isGpsLocked = true;
+          });
+          _safeMoveMap(loc, 16.5);
+          if (userInitiated) {
+            ScaffoldMessenger.of(context).clearSnackBars();
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text('📍 ទីតាំងតាមបណ្តាញ${city.isNotEmpty ? ': $city' : ''} (សូមបើក GPS ដើម្បីច្បាស់ ±1m)'),
+                duration: const Duration(seconds: 2),
+                behavior: SnackBarBehavior.floating,
+              ),
+            );
+          }
+          return;
+        }
+        if (mounted && userInitiated) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('📍 សូមបើក GPS និងអនុញ្ញាតសិទ្ធិ Location ជាមុនសិន!'),
+              behavior: SnackBarBehavior.floating,
+            ),
+          );
+        }
+        return;
       }
 
-      // 2. High accuracy live fix
-      final pos = await Geolocator.getCurrentPosition(
-        desiredAccuracy: LocationAccuracy.bestForNavigation,
-        timeLimit: const Duration(seconds: 8),
-      );
-      if (mounted) {
+      // 1. Try last known position (unsupported on Flutter Web)
+      if (!kIsWeb) {
+        try {
+          final lastPos = await Geolocator.getLastKnownPosition();
+          if (lastPos != null && mounted) {
+            final loc = LatLng(lastPos.latitude, lastPos.longitude);
+            setState(() {
+              _circleCenter = loc;
+              _rectCenter = loc;
+              _currentCenter = loc;
+              _currentCenterNotifier.value = loc;
+              _userLocation = loc;
+              _gpsAccuracy = lastPos.accuracy;
+              _gpsAltitude = lastPos.altitude;
+              _isGpsLocked = true;
+            });
+            _safeMoveMap(loc, 18.0);
+          }
+        } catch (_) {}
+      }
+
+      // 2. Live GPS fix with high accuracy (enableHighAccuracy: true on Web)
+      Position? pos;
+      try {
+        pos = await Geolocator.getCurrentPosition(
+          desiredAccuracy: LocationAccuracy.high,
+          timeLimit: const Duration(seconds: 5),
+        );
+      } catch (_) {}
+
+      if (!mounted) return;
+
+      if (pos != null) {
         final loc = LatLng(pos.latitude, pos.longitude);
         setState(() {
           _circleCenter = loc;
@@ -528,17 +583,87 @@ class _MapMeasurementScreenState extends State<MapMeasurementScreen> {
           _currentCenter = loc;
           _currentCenterNotifier.value = loc;
           _userLocation = loc;
-          _gpsAccuracy = pos.accuracy;
+          _gpsAccuracy = pos!.accuracy;
           _gpsAltitude = pos.altitude;
           _isGpsLocked = true;
         });
-        _safeMoveMap(loc, 17.5);
+        _safeMoveMap(loc, 18.0);
         if (_mode == MeasureMode.rectangle) {
           _updateRectangleGeometry();
         }
         _recalculate();
+
+        if (userInitiated) {
+          ScaffoldMessenger.of(context).clearSnackBars();
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text('📍 បានរកឃើញទីតាំងបច្ចុប្បន្ន (±${pos.accuracy.toStringAsFixed(1)}m)'),
+              duration: const Duration(seconds: 2),
+              behavior: SnackBarBehavior.floating,
+            ),
+          );
+        }
+        return;
       }
-    } catch (_) {}
+
+      // 3. Fallback if GPS timed out on Desktop Web: use existing live location or IP geolocation
+      if (_userLocation != null) {
+        _safeMoveMap(_userLocation!, 18.0);
+        if (userInitiated) {
+          ScaffoldMessenger.of(context).clearSnackBars();
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text('📍 បានតម្រង់ទៅទីតាំងបច្ចុប្បន្ន (±${_gpsAccuracy.toStringAsFixed(0)}m)'),
+              duration: const Duration(seconds: 2),
+              behavior: SnackBarBehavior.floating,
+            ),
+          );
+        }
+        return;
+      }
+
+      // Network/IP Geolocation fallback for Desktop browsers without GPS hardware
+      final netLoc = await _fetchRealNetworkLocation();
+      if (netLoc != null && mounted) {
+        final loc = LatLng(netLoc['lat'] as double, netLoc['lng'] as double);
+        final city = netLoc['city'] as String;
+        setState(() {
+          _circleCenter = loc;
+          _rectCenter = loc;
+          _currentCenter = loc;
+          _currentCenterNotifier.value = loc;
+          _userLocation = loc;
+          _gpsAccuracy = 500.0;
+          _isGpsLocked = true;
+        });
+        _safeMoveMap(loc, 16.5);
+        if (userInitiated) {
+          ScaffoldMessenger.of(context).clearSnackBars();
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text('📍 ទីតាំងបច្ចុប្បន្ន${city.isNotEmpty ? ': $city' : ''}'),
+              duration: const Duration(seconds: 2),
+              behavior: SnackBarBehavior.floating,
+            ),
+          );
+        }
+        return;
+      }
+
+      if (mounted && userInitiated) {
+        ScaffoldMessenger.of(context).clearSnackBars();
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('⚠️ មិនអាចទាញយកទីតាំង GPS បានទេ — សូមបើក Location ក្នុង Browser'),
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      }
+    } finally {
+      if (mounted && _isLocatingGps) {
+        setState(() => _isLocatingGps = false);
+      }
+    }
   }
 
   void _startLiveGpsStream() async {
@@ -603,52 +728,110 @@ class _MapMeasurementScreenState extends State<MapMeasurementScreen> {
 
   void _addPointAtGps() async {
     _triggerFeedback();
-    // បើបានបើកមុខងារវាស់មធ្យមភាគសុក្រឹតខ្ពស់ ដំណើរការ Multi-Sample Averaging
-    if (_enableHighPrecisionGps) {
-      _startHighPrecisionGpsAveraging();
+
+    LatLng? target;
+    double? acc;
+    final hasPerm = await _ensureLocationPermission();
+
+    if (hasPerm) {
+      try {
+        final pos = await Geolocator.getCurrentPosition(
+          desiredAccuracy: LocationAccuracy.high,
+          timeLimit: const Duration(seconds: 5),
+        );
+        target = LatLng(pos.latitude, pos.longitude);
+        acc = pos.accuracy;
+        _userLocation = target;
+        _gpsAccuracy = pos.accuracy;
+        _gpsAltitude = pos.altitude;
+        _isGpsLocked = true;
+      } catch (_) {}
+    }
+
+    // Fallback 1: live stream position if already locked
+    if (target == null && _userLocation != null) {
+      target = _userLocation;
+      acc = _gpsAccuracy;
+    }
+
+    // Fallback 2: Network/IP geolocation on Desktop browsers without GPS hardware
+    if (target == null) {
+      final netLoc = await _fetchRealNetworkLocation();
+      if (netLoc != null) {
+        target = LatLng(netLoc['lat'] as double, netLoc['lng'] as double);
+        acc = 500.0;
+        _userLocation = target;
+        _gpsAccuracy = 500.0;
+        _isGpsLocked = true;
+      }
+    }
+
+    if (!mounted) return;
+
+    if (target == null) {
+      ScaffoldMessenger.of(context).clearSnackBars();
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('⚠️ មិនអាចចាប់ទីតាំង GPS ពិតបានទេ — សូមបើក Location ក្នុង Browser/ទូរសព្ទ'),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
       return;
     }
 
-    LatLng? target = _userLocation;
-    if (target == null) {
-      final hasPerm = await _ensureLocationPermission();
-      if (hasPerm) {
-        try {
-          final pos = await Geolocator.getCurrentPosition(
-            desiredAccuracy: LocationAccuracy.bestForNavigation,
-            timeLimit: const Duration(seconds: 4),
-          );
-          target = LatLng(pos.latitude, pos.longitude);
-          _userLocation = target;
-          _gpsAccuracy = pos.accuracy;
-          _gpsAltitude = pos.altitude;
-          _isGpsLocked = true;
-        } catch (_) {}
-      }
-    }
-    target ??= _currentCenter;
-
     setState(() {
       _selectedPointIndex = null;
+      _currentCenter = target!;
+      _currentCenterNotifier.value = target;
       if (_mode == MeasureMode.circle) {
-        _circleCenter = target!;
+        _circleCenter = target;
       } else if (_mode == MeasureMode.rectangle) {
-        _rectCenter = target!;
+        _rectCenter = target;
         _updateRectangleGeometry();
       } else {
-        _polygonPoints.add(target!);
+        _polygonPoints.add(target);
       }
       _recalculate();
     });
-    _safeMoveMap(target);
+    _safeMoveMap(target, 18.0);
+
+    ScaffoldMessenger.of(context).clearSnackBars();
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          '📍 បោះបង្គោលតាមទីតាំងពិត (${target.latitude.toStringAsFixed(5)}, ${target.longitude.toStringAsFixed(5)})${acc != null ? ' ±${acc.toStringAsFixed(0)}m' : ''}',
+        ),
+        duration: const Duration(seconds: 2),
+        behavior: SnackBarBehavior.floating,
+      ),
+    );
   }
 
   /// មុខងារវាស់មធ្យមភាគ GPS សុក្រឹតកម្រិតខ្ពស់ (Multi-Sample GPS Averaging 15 Samples)
   void _startHighPrecisionGpsAveraging() async {
     final hasPerm = await _ensureLocationPermission();
-    if (!hasPerm) return;
+    if (!hasPerm) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('📍 សូមអនុញ្ញាតសិទ្ធិ GPS ដើម្បីបោះបង្គោលតាមទីតាំងផ្ទាល់!'),
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      }
+      return;
+    }
 
     final samples = <GpsFixSample>[];
+    if (_userLocation != null) {
+      samples.add(GpsFixSample(
+        position: _userLocation!,
+        accuracy: _gpsAccuracy,
+        altitude: _gpsAltitude,
+        timestamp: DateTime.now(),
+      ));
+    }
+    final int effectiveTarget = kIsWeb ? 3 : _targetAverageSamples;
     bool isCancelled = false;
     StreamSubscription<Position>? sampleSub;
 
@@ -673,7 +856,7 @@ class _MapMeasurementScreenState extends State<MapMeasurementScreen> {
             decoration: BoxDecoration(
               color: _neuBg,
               borderRadius: const BorderRadius.vertical(top: Radius.circular(32)),
-              border: Border.all(color: Colors.white, width: 1.5),
+              border: Border.all(color: AppColors.borderDark, width: 1.5),
               boxShadow: neuExtrudedShadows(distance: 8, blur: 24),
             ),
             child: Column(
@@ -734,7 +917,7 @@ class _MapMeasurementScreenState extends State<MapMeasurementScreen> {
                         decoration: BoxDecoration(
                           color: _neuBg,
                           borderRadius: BorderRadius.circular(16),
-                          border: Border.all(color: Colors.white, width: 1.2),
+                          border: Border.all(color: AppColors.borderDark, width: 1.2),
                           boxShadow: neuExtrudedShadows(distance: 2, blur: 6),
                         ),
                         child: Column(
@@ -755,7 +938,7 @@ class _MapMeasurementScreenState extends State<MapMeasurementScreen> {
                         decoration: BoxDecoration(
                           color: _neuBg,
                           borderRadius: BorderRadius.circular(16),
-                          border: Border.all(color: Colors.white, width: 1.2),
+                          border: Border.all(color: AppColors.borderDark, width: 1.2),
                           boxShadow: neuExtrudedShadows(distance: 2, blur: 6),
                         ),
                         child: Column(
@@ -783,7 +966,7 @@ class _MapMeasurementScreenState extends State<MapMeasurementScreen> {
                         decoration: BoxDecoration(
                           color: _neuBg,
                           borderRadius: BorderRadius.circular(16),
-                          border: Border.all(color: Colors.white, width: 1.2),
+                          border: Border.all(color: AppColors.borderDark, width: 1.2),
                           boxShadow: neuExtrudedShadows(distance: 2, blur: 6),
                         ),
                         child: Column(
@@ -843,7 +1026,7 @@ class _MapMeasurementScreenState extends State<MapMeasurementScreen> {
                           decoration: BoxDecoration(
                             color: _neuBg,
                             borderRadius: BorderRadius.circular(16),
-                            border: Border.all(color: Colors.white, width: 1.2),
+                            border: Border.all(color: AppColors.borderDark, width: 1.2),
                             boxShadow: neuExtrudedShadows(distance: 2, blur: 5),
                           ),
                           child: const Center(
@@ -916,7 +1099,7 @@ class _MapMeasurementScreenState extends State<MapMeasurementScreen> {
         timestamp: DateTime.now(),
       ));
 
-      if (samples.length >= _targetAverageSamples) {
+      if (samples.length >= effectiveTarget) {
         sampleSub?.cancel();
         if (!isCancelled) {
           isCancelled = true;
@@ -1026,7 +1209,7 @@ class _MapMeasurementScreenState extends State<MapMeasurementScreen> {
             decoration: BoxDecoration(
               color: _neuBg,
               borderRadius: const BorderRadius.vertical(top: Radius.circular(32)),
-              border: Border.all(color: Colors.white, width: 1.5),
+              border: Border.all(color: AppColors.borderDark, width: 1.5),
               boxShadow: neuExtrudedShadows(distance: 8, blur: 24),
             ),
             child: Column(
@@ -1084,7 +1267,7 @@ class _MapMeasurementScreenState extends State<MapMeasurementScreen> {
                   decoration: BoxDecoration(
                     color: _neuBg,
                     borderRadius: BorderRadius.circular(20),
-                    border: Border.all(color: Colors.white, width: 1.2),
+                    border: Border.all(color: AppColors.borderDark, width: 1.2),
                     boxShadow: neuExtrudedShadows(distance: 2, blur: 8),
                   ),
                   child: Column(
@@ -1392,6 +1575,21 @@ class _MapMeasurementScreenState extends State<MapMeasurementScreen> {
         _activeParcelIndex = _completedParcels.length;
         _recalculate();
       });
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('✅ បានបន្ថែម "${newParcel.name}" • ចាប់ផ្តើមវាស់ប្លង់ថ្មី'),
+          duration: const Duration(seconds: 2),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('📌 សូមវាស់ប្លង់ដីបច្ចុប្បន្នជាមុនសិន មុននឹងបន្ថែមប្លង់ថ្មី!'),
+          duration: Duration(seconds: 2),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
     }
   }
 
@@ -1575,7 +1773,7 @@ class _MapMeasurementScreenState extends State<MapMeasurementScreen> {
           decoration: BoxDecoration(
             color: _neuBg,
             borderRadius: BorderRadius.circular(30),
-            border: Border.all(color: Colors.white, width: 1.5),
+            border: Border.all(color: AppColors.borderDark, width: 1.5),
             boxShadow: neuExtrudedShadows(distance: 8, blur: 24),
           ),
           child: Column(
@@ -1587,7 +1785,7 @@ class _MapMeasurementScreenState extends State<MapMeasurementScreen> {
                 decoration: BoxDecoration(
                   color: _neuBg,
                   shape: BoxShape.circle,
-                  border: Border.all(color: Colors.white, width: 1.5),
+                  border: Border.all(color: AppColors.borderDark, width: 1.5),
                   boxShadow: neuExtrudedShadows(distance: 3, blur: 8),
                 ),
                 child: const Icon(Icons.bookmark_add_rounded, color: _neuCobalt, size: 28),
@@ -1633,7 +1831,7 @@ class _MapMeasurementScreenState extends State<MapMeasurementScreen> {
                         decoration: BoxDecoration(
                           color: _neuBg,
                           borderRadius: BorderRadius.circular(16),
-                          border: Border.all(color: Colors.white, width: 1.2),
+                          border: Border.all(color: AppColors.borderDark, width: 1.2),
                           boxShadow: neuExtrudedShadows(distance: 2.5, blur: 6),
                         ),
                         child: const Center(
@@ -1774,7 +1972,7 @@ class _MapMeasurementScreenState extends State<MapMeasurementScreen> {
         decoration: BoxDecoration(
           color: _neuBg,
           borderRadius: const BorderRadius.vertical(top: Radius.circular(32)),
-          border: Border.all(color: Colors.white, width: 1.5),
+          border: Border.all(color: AppColors.borderDark, width: 1.5),
           boxShadow: neuExtrudedShadows(distance: 8, blur: 24),
         ),
         child: Column(
@@ -1867,17 +2065,14 @@ class _MapMeasurementScreenState extends State<MapMeasurementScreen> {
       },
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 200),
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
         decoration: BoxDecoration(
-          color: isSelected ? _neuInputBg : _neuBg,
+          color: isSelected ? const Color(0xFF1D2939) : const Color(0xFF151C25),
           borderRadius: BorderRadius.circular(18),
           border: Border.all(
-            color: isSelected ? _neuCobalt : Colors.white,
-            width: isSelected ? 1.8 : 1.2,
+            color: isSelected ? const Color(0xFF38BDF8).withOpacity(0.55) : Colors.white.withOpacity(0.08),
+            width: isSelected ? 1.4 : 1.0,
           ),
-          boxShadow: isSelected
-              ? neuRecessedShadows()
-              : neuExtrudedShadows(distance: 2.5, blur: 6),
         ),
         child: Row(
           children: [
@@ -1885,17 +2080,20 @@ class _MapMeasurementScreenState extends State<MapMeasurementScreen> {
               width: 42,
               height: 42,
               decoration: BoxDecoration(
-                color: isSelected ? color : _neuBg,
+                color: isSelected ? color : color.withOpacity(0.14),
                 shape: BoxShape.circle,
-                border: Border.all(color: Colors.white, width: 1.2),
+                border: Border.all(
+                  color: isSelected ? Colors.white.withOpacity(0.25) : color.withOpacity(0.35),
+                  width: 1.0,
+                ),
                 boxShadow: isSelected
-                    ? [BoxShadow(color: color.withOpacity(0.4), blurRadius: 8, offset: const Offset(0, 2))]
-                    : neuExtrudedShadows(distance: 2, blur: 4),
+                    ? [BoxShadow(color: color.withOpacity(0.4), blurRadius: 10, offset: const Offset(0, 2))]
+                    : const [],
               ),
               child: Icon(
                 icon,
                 color: isSelected ? Colors.white : color,
-                size: 21,
+                size: 20,
               ),
             ),
             const SizedBox(width: 12),
@@ -1906,8 +2104,8 @@ class _MapMeasurementScreenState extends State<MapMeasurementScreen> {
                   Text(
                     title,
                     style: TextStyle(
-                      color: isSelected ? _neuCobaltDark : _neuTextDark,
-                      fontWeight: FontWeight.w900,
+                      color: isSelected ? const Color(0xFFF8FAFC) : const Color(0xFFE2E8F0),
+                      fontWeight: FontWeight.w800,
                       fontSize: 13.5,
                     ),
                   ),
@@ -1915,16 +2113,16 @@ class _MapMeasurementScreenState extends State<MapMeasurementScreen> {
                   Text(
                     desc,
                     style: const TextStyle(
-                      color: _neuTextMuted,
+                      color: Color(0xFF94A3B8),
                       fontSize: 11,
-                      fontWeight: FontWeight.w600,
+                      fontWeight: FontWeight.w500,
                     ),
                   ),
                 ],
               ),
             ),
             if (isSelected)
-              const Icon(Icons.check_circle_rounded, color: _neuCobalt, size: 20),
+              const Icon(Icons.check_circle_rounded, color: Color(0xFF38BDF8), size: 20),
           ],
         ),
       ),
@@ -2218,7 +2416,7 @@ class _MapMeasurementScreenState extends State<MapMeasurementScreen> {
               decoration: BoxDecoration(
                 color: _neuBg,
                 borderRadius: const BorderRadius.vertical(top: Radius.circular(32)),
-                border: Border.all(color: Colors.white, width: 1.5),
+                border: Border.all(color: AppColors.borderDark, width: 1.5),
                 boxShadow: neuExtrudedShadows(distance: 8, blur: 24),
               ),
               child: Column(
@@ -2245,7 +2443,7 @@ class _MapMeasurementScreenState extends State<MapMeasurementScreen> {
                         decoration: BoxDecoration(
                           color: _neuBg,
                           shape: BoxShape.circle,
-                          border: Border.all(color: Colors.white, width: 1.2),
+                          border: Border.all(color: AppColors.borderDark, width: 1.2),
                           boxShadow: neuExtrudedShadows(distance: 2, blur: 5),
                         ),
                         child: const Icon(Icons.travel_explore_rounded, color: _neuCobalt, size: 20),
@@ -2284,7 +2482,7 @@ class _MapMeasurementScreenState extends State<MapMeasurementScreen> {
                           decoration: BoxDecoration(
                             color: _neuBg,
                             shape: BoxShape.circle,
-                            border: Border.all(color: Colors.white, width: 1.2),
+                            border: Border.all(color: AppColors.borderDark, width: 1.2),
                             boxShadow: neuExtrudedShadows(distance: 2, blur: 4),
                           ),
                           child: const Icon(Icons.close_rounded, color: _neuTextDark, size: 18),
@@ -2510,7 +2708,7 @@ class _MapMeasurementScreenState extends State<MapMeasurementScreen> {
                               decoration: BoxDecoration(
                                 color: _neuBg,
                                 borderRadius: BorderRadius.circular(14),
-                                border: Border.all(color: Colors.white, width: 1.2),
+                                border: Border.all(color: AppColors.borderDark, width: 1.2),
                                 boxShadow: neuExtrudedShadows(distance: 2, blur: 4),
                               ),
                               child: Text(
@@ -2588,7 +2786,7 @@ class _MapMeasurementScreenState extends State<MapMeasurementScreen> {
                                   decoration: BoxDecoration(
                                     color: _neuBg,
                                     borderRadius: BorderRadius.circular(16),
-                                    border: Border.all(color: Colors.white, width: 1.2),
+                                    border: Border.all(color: AppColors.borderDark, width: 1.2),
                                     boxShadow: neuExtrudedShadows(distance: 2, blur: 5),
                                   ),
                                   child: Row(
@@ -2945,7 +3143,7 @@ class _MapMeasurementScreenState extends State<MapMeasurementScreen> {
                             decoration: BoxDecoration(
                               shape: BoxShape.circle,
                               gradient: LinearGradient(colors: [_neuCobalt, _neuCobaltDark]),
-                              border: Border.all(color: Colors.white, width: 2),
+                              border: Border.all(color: AppColors.borderDark, width: 2),
                               boxShadow: [
                                 BoxShadow(color: _neuCobalt.withOpacity(0.55), blurRadius: 10),
                               ],
@@ -2987,7 +3185,7 @@ class _MapMeasurementScreenState extends State<MapMeasurementScreen> {
                             decoration: BoxDecoration(
                               shape: BoxShape.circle,
                               color: const Color(0xFF10B981),
-                              border: Border.all(color: Colors.white, width: 2.5),
+                              border: Border.all(color: AppColors.borderDark, width: 2.5),
                               boxShadow: [
                                 BoxShadow(
                                   color: const Color(0xFF10B981).withOpacity(0.65),
@@ -3023,14 +3221,6 @@ class _MapMeasurementScreenState extends State<MapMeasurementScreen> {
             // ── 2. CENTER PRECISION CROSSHAIR & TELEMETRY HUD ──
             if (_showCrosshairReticle)
               _buildPrecisionCrosshairHUD(),
-
-            // ── 2.1 FLOATING COMPASS ROSE HUD ──
-            if (_showCompassHUD)
-              Positioned(
-                top: 68,
-                left: 12,
-                child: _buildCompassRoseWidget(),
-              ),
 
             // ── CADASTRAL OVERLAY ACTIVE BANNER ──
             if (_cadastralOverlayPoints.isNotEmpty && _showCadastralOverlay)
@@ -3156,107 +3346,119 @@ class _MapMeasurementScreenState extends State<MapMeasurementScreen> {
               child: _buildTopSurveyorBar(),
             ),
 
-            // ── 4. RIGHT SIDE TOOLBAR CAPSULE ──
+            // ── 4. RIGHT SIDE TOOLBAR CAPSULE (Frosted Glass) ──
             Positioned(
               right: 12,
               top: 68,
-              child: Container(
-                padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 5),
-                decoration: BoxDecoration(
-                  color: _neuBg,
-                  borderRadius: BorderRadius.circular(24),
-                  border: Border.all(color: Colors.white, width: 1.5),
-                  boxShadow: neuExtrudedShadows(distance: 3.5, blur: 10),
-                ),
-                child: Column(
-                  children: [
-                    // GPS Locate
-                    _buildToolButton(
-                      icon: Icons.my_location_rounded,
-                      tooltip: 'ទីតាំង GPS ខ្ញុំ',
-                      onTap: () => _requestLocationAndCenter(userInitiated: true),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(24),
+                child: BackdropFilter(
+                  filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(vertical: 7, horizontal: 5),
+                    decoration: BoxDecoration(
+                      color: const Color(0xBA232933),
+                      borderRadius: BorderRadius.circular(24),
+                      border: Border.all(color: Colors.white.withOpacity(0.16), width: 1),
                     ),
-                    const SizedBox(height: 6),
+                    child: Column(
+                      children: [
+                        // GPS Locate
+                        GestureDetector(
+                          onTap: () => _requestLocationAndCenter(userInitiated: true),
+                          child: Container(
+                            width: 34,
+                            height: 34,
+                            decoration: BoxDecoration(
+                              color: _isLocatingGps
+                                  ? const Color(0xFF38BDF8).withOpacity(0.22)
+                                  : Colors.white.withOpacity(0.08),
+                              shape: BoxShape.circle,
+                              border: Border.all(
+                                color: _isLocatingGps
+                                    ? const Color(0xFF38BDF8).withOpacity(0.7)
+                                    : Colors.white.withOpacity(0.10),
+                                width: 1,
+                              ),
+                            ),
+                            child: Icon(
+                              Icons.my_location_rounded,
+                              color: _isLocatingGps
+                                  ? const Color(0xFF38BDF8)
+                                  : (_isGpsLocked ? const Color(0xFFA3E635) : Colors.white.withOpacity(0.9)),
+                              size: 17,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 6),
 
-                    // Map Layers (Streets, Satellite, Topo)
-                    _buildToolButton(
-                      icon: Icons.layers_rounded,
-                      color: _mapStyleIndex == 1 ? _neuYellow : _neuCobalt,
-                      tooltip: currentTile['name']!,
-                      onTap: () {
-                        setState(() {
-                          _mapStyleIndex = (_mapStyleIndex + 1) % _mapStyles.length;
-                        });
-                      },
-                    ),
-                    const SizedBox(height: 6),
+                        // Map Layers (1-tap direct cycle)
+                        _buildToolButton(
+                          icon: Icons.layers_rounded,
+                          color: _mapStyleIndex == 1 ? const Color(0xFFFBBF24) : const Color(0xFF38BDF8),
+                          tooltip: currentTile['name']!,
+                          onTap: () {
+                            setState(() {
+                              _mapStyleIndex = (_mapStyleIndex + 1) % _mapStyles.length;
+                            });
+                            ScaffoldMessenger.of(context).clearSnackBars();
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                content: Text('🗺️ ${_mapStyles[_mapStyleIndex]['name']}'),
+                                duration: const Duration(seconds: 1),
+                                behavior: SnackBarBehavior.floating,
+                              ),
+                            );
+                          },
+                        ),
+                        const SizedBox(height: 6),
 
-                    // Drop Pin at My Current GPS location
-                    _buildToolButton(
-                      icon: Icons.add_circle_rounded,
-                      color: const Color(0xFF10B981),
-                      tooltip: 'បោះបង្គោលតាម GPS',
-                      onTap: _addPointAtGps,
-                    ),
-                    const SizedBox(height: 6),
+                        // Drop Pin at My Current GPS location
+                        _buildToolButton(
+                          icon: Icons.add_circle_rounded,
+                          color: const Color(0xFFA3E635),
+                          tooltip: 'បោះបង្គោលតាម GPS',
+                          onTap: _addPointAtGps,
+                        ),
+                        const SizedBox(height: 6),
 
-                    // Undo Point
-                    _buildToolButton(
-                      icon: Icons.undo_rounded,
-                      tooltip: 'ថយក្រោយ (Undo)',
-                      onTap: _undoLastPoint,
-                    ),
-                    const SizedBox(height: 6),
+                        // Add Parcel (+ ប្លង់ថ្មី)
+                        _buildToolButton(
+                          icon: Icons.add_to_photos_rounded,
+                          color: const Color(0xFF38BDF8),
+                          tooltip: 'បន្ថែមប្លង់ដីថ្មី',
+                          onTap: _addNewParcel,
+                        ),
+                        const SizedBox(height: 6),
 
-                    // Add Parcel (+ ប្លង់ថ្មី)
-                    _buildToolButton(
-                      icon: Icons.add_to_photos_rounded,
-                      color: _neuCobalt,
-                      tooltip: 'បន្ថែមប្លង់ដីថ្មី',
-                      onTap: _addNewParcel,
-                    ),
-                    const SizedBox(height: 6),
+                        // Interactive Real Land Pin Tool
+                        _buildToolButton(
+                          icon: Icons.push_pin_rounded,
+                          color: const Color(0xFFFBBF24),
+                          tooltip: 'ដោត Pin ដី / បង្ហាញដីធ្លាប់វាស់',
+                          onTap: _handlePinToolAction,
+                        ),
+                        const SizedBox(height: 6),
 
-                    // Reset / Clear
-                    _buildToolButton(
-                      icon: Icons.refresh_rounded,
-                      color: const Color(0xFFEF4444),
-                      tooltip: 'កំណត់ឡើងវិញ',
-                      onTap: _clearMeasurement,
-                    ),
-                    const SizedBox(height: 6),
+                        // Modern Surveyor Tools
+                        _buildToolButton(
+                          icon: Icons.tune_rounded,
+                          color: const Color(0xFF38BDF8),
+                          tooltip: 'ឧបករណ៍វាស់ស្ទង់ទំនើប',
+                          onTap: () => _showSurveyorToolboxModal(context),
+                        ),
+                        const SizedBox(height: 6),
 
-                    // Interactive Real Land Pin Tool (ដោត Pin ទីតាំងដីពិតៗ / បង្ហាញដីធ្លាប់វាស់)
-                    _buildToolButton(
-                      icon: Icons.push_pin_rounded,
-                      color: const Color(0xFFF59E0B),
-                      tooltip: 'ដោត Pin ដី / បង្ហាញដីធ្លាប់វាស់',
-                      onTap: _handlePinToolAction,
+                        // AI Precision Inspector
+                        _buildToolButton(
+                          icon: Icons.auto_awesome_rounded,
+                          color: const Color(0xFFC084FC),
+                          tooltip: 'AI ពិនិត្យសុក្រឹតភាព',
+                          onTap: () => _showAiPrecisionInspectorModal(context),
+                        ),
+                      ],
                     ),
-                    const SizedBox(height: 6),
-
-                    // Modern Surveyor Tools (ឧបករណ៍វាស់ស្ទង់ទំនើប)
-                    _buildToolButton(
-                      icon: Icons.tune_rounded,
-                      color: const Color(0xFF0284C7),
-                      tooltip: 'ឧបករណ៍វាស់ស្ទង់ទំនើប',
-                      onTap: () => _showSurveyorToolboxModal(context),
-                    ),
-                    const SizedBox(height: 6),
-
-                    // AR Camera Measure (ម៉ាស៊ីនវាស់តាម Camera AR ដូចរូបទី២)
-                    _buildToolButton(
-                      icon: Icons.camera_alt_rounded,
-                      color: const Color(0xFFE11D48),
-                      tooltip: 'វាស់តាម Camera AR',
-                      onTap: () {
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(builder: (_) => const CameraMeasureScreen()),
-                        );
-                      },
-                    ),
-                  ],
+                  ),
                 ),
               ),
             ),
@@ -3288,45 +3490,90 @@ class _MapMeasurementScreenState extends State<MapMeasurementScreen> {
                 child: _buildPointFineTuningWidget(),
               ),
 
-            // ── 8. FLOATING "+ ដាក់បង្គោលដី" BUTTON ──
+            // ── 8. FLOATING AI INSPECTOR & "+ ដាក់បង្គោលដី" BUTTONS ──
             if (!_isWalking && _selectedPointIndex == null && _mode != MeasureMode.rectangle && _mode != MeasureMode.circle)
               Positioned(
                 bottom: widget.isEmbedded ? 175 : 95,
                 right: 16,
-                child: GestureDetector(
-                  onTap: _addPointAtCenter,
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-                    decoration: BoxDecoration(
-                      gradient: const LinearGradient(
-                        colors: [_neuCobalt, _neuCobaltDark],
-                      ),
-                      borderRadius: BorderRadius.circular(22),
-                      border: Border.all(color: Colors.white, width: 1.5),
-                      boxShadow: [
-                        BoxShadow(
-                          color: _neuCobalt.withOpacity(0.5),
-                          blurRadius: 14,
-                          offset: const Offset(0, 4),
-                        ),
-                      ],
-                    ),
-                    child: const Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(Icons.add_location_alt_rounded, color: _neuYellow, size: 19),
-                        SizedBox(width: 6),
-                        Text(
-                          '+ ដាក់បង្គោលដី',
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontSize: 13,
-                            fontWeight: FontWeight.w900,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (_polygonPoints.length >= 3) ...[
+                      GestureDetector(
+                        onTap: () => _showAiPrecisionInspectorModal(context),
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(24),
+                          child: BackdropFilter(
+                            filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 10),
+                              decoration: BoxDecoration(
+                                color: const Color(0xC81E242E),
+                                borderRadius: BorderRadius.circular(24),
+                                border: Border.all(
+                                  color: const Color(0xFFC084FC).withOpacity(0.55),
+                                  width: 1.1,
+                                ),
+                              ),
+                              child: const Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(Icons.auto_awesome_rounded, color: Color(0xFFC084FC), size: 17),
+                                  SizedBox(width: 5),
+                                  Text(
+                                    'AI ពិនិត្យ',
+                                    style: TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 12.5,
+                                      fontWeight: FontWeight.w800,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
                           ),
                         ),
-                      ],
+                      ),
+                      const SizedBox(width: 8),
+                    ],
+                    GestureDetector(
+                      onTap: _addPointAtCenter,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                        decoration: BoxDecoration(
+                          gradient: const LinearGradient(
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
+                            colors: [Color(0xFF3B82F6), Color(0xFF1D4ED8)],
+                          ),
+                          borderRadius: BorderRadius.circular(24),
+                          border: Border.all(color: Colors.white.withOpacity(0.24), width: 1.0),
+                          boxShadow: [
+                            BoxShadow(
+                              color: const Color(0xFF2563EB).withOpacity(0.42),
+                              blurRadius: 14,
+                              offset: const Offset(0, 4),
+                            ),
+                          ],
+                        ),
+                        child: const Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(Icons.add_location_alt_rounded, color: Color(0xFFA3E635), size: 19),
+                            SizedBox(width: 6),
+                            Text(
+                              'ដាក់បង្គោលដី',
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontSize: 13,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
                     ),
-                  ),
+                  ],
                 ),
               ),
 
@@ -3341,7 +3588,7 @@ class _MapMeasurementScreenState extends State<MapMeasurementScreen> {
                   decoration: BoxDecoration(
                     color: _neuBg,
                     borderRadius: BorderRadius.circular(22),
-                    border: Border.all(color: Colors.white, width: 1.5),
+                    border: Border.all(color: AppColors.borderDark, width: 1.5),
                     boxShadow: neuExtrudedShadows(distance: 4, blur: 12),
                   ),
                   child: Column(
@@ -3576,126 +3823,149 @@ class _MapMeasurementScreenState extends State<MapMeasurementScreen> {
   // 1. TOP SURVEYOR HEADER BAR (Clean, spacious, unclipped!)
   // ─────────────────────────────────────────────────────────────
   Widget _buildTopSurveyorBar() {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-      decoration: BoxDecoration(
-        color: _neuBg,
-        borderRadius: BorderRadius.circular(30),
-        border: Border.all(color: Colors.white, width: 1.5),
-        boxShadow: neuExtrudedShadows(distance: 3.5, blur: 10),
-      ),
-      child: Row(
-        children: [
-          // Home / Back Button
-          GestureDetector(
-            onTap: () {
-              if (widget.onBackToHome != null) {
-                widget.onBackToHome!();
-              } else {
-                Navigator.pop(context);
-              }
-            },
-            child: Container(
-              width: 36,
-              height: 36,
-              decoration: BoxDecoration(
-                color: _neuBg,
-                shape: BoxShape.circle,
-                border: Border.all(color: Colors.white, width: 1.2),
-                boxShadow: neuExtrudedShadows(distance: 2, blur: 5),
-              ),
-              child: Icon(
-                widget.isEmbedded ? Icons.home_rounded : Icons.arrow_back_ios_new_rounded,
-                color: _neuCobalt,
-                size: widget.isEmbedded ? 18 : 15,
-              ),
-            ),
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(28),
+      child: BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+          decoration: BoxDecoration(
+            color: const Color(0xBA232933),
+            borderRadius: BorderRadius.circular(28),
+            border: Border.all(color: Colors.white.withOpacity(0.16), width: 1.0),
           ),
-          const SizedBox(width: 8),
-
-          // Live RTK / GPS Precision Status (Clickable for RTK GNSS Receiver Settings)
-          GestureDetector(
-            onTap: () => _showRtkConnectionModal(context),
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
-              decoration: BoxDecoration(
-                color: _isRtkConnected ? const Color(0xFF10B981).withOpacity(0.15) : _neuInputBg,
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(
-                  color: _isRtkConnected ? const Color(0xFF10B981) : Colors.transparent,
-                  width: 1.2,
+          child: Row(
+            children: [
+              // Home / Back Button
+              GestureDetector(
+                onTap: () {
+                  if (widget.onBackToHome != null) {
+                    widget.onBackToHome!();
+                  } else {
+                    Navigator.pop(context);
+                  }
+                },
+                child: Container(
+                  width: 36,
+                  height: 36,
+                  decoration: BoxDecoration(
+                    color: Colors.white.withOpacity(0.08),
+                    shape: BoxShape.circle,
+                    border: Border.all(color: Colors.white.withOpacity(0.14), width: 1),
+                  ),
+                  child: Icon(
+                    widget.isEmbedded ? Icons.home_outlined : Icons.arrow_back_ios_new_rounded,
+                    color: Colors.white.withOpacity(0.92),
+                    size: widget.isEmbedded ? 18 : 15,
+                  ),
                 ),
-                boxShadow: neuRecessedShadows(),
               ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Container(
-                    width: 7,
-                    height: 7,
-                    decoration: BoxDecoration(
-                      color: _isRtkConnected ? const Color(0xFF10B981) : (_isGpsLocked ? const Color(0xFF10B981) : _neuYellow),
-                      shape: BoxShape.circle,
-                    ),
-                  ),
-                  const SizedBox(width: 5),
-                  Text(
-                    _isRtkConnected ? 'RTK Fix ±${(_gpsAccuracy * 100).toStringAsFixed(1)}cm' : 'GPS ±${_gpsAccuracy.toStringAsFixed(1)}m',
-                    style: TextStyle(
-                      color: _isRtkConnected ? const Color(0xFF047857) : _neuTextDark,
-                      fontWeight: FontWeight.w900,
-                      fontSize: 11.5,
-                    ),
-                  ),
-                  const SizedBox(width: 4),
-                  Text(
-                    '▲+${_gpsAltitude.toStringAsFixed(1)}m',
-                    style: const TextStyle(
-                      color: _neuTextMuted,
-                      fontWeight: FontWeight.bold,
-                      fontSize: 10,
-                    ),
-                  ),
-                  if (_isRtkConnected) ...[
-                    const SizedBox(width: 4),
-                    Text(' ($_satellitesCount 🛰️)', style: const TextStyle(color: Color(0xFF047857), fontSize: 10, fontWeight: FontWeight.bold)),
-                  ],
-                ],
-              ),
-            ),
-          ),
-          const Spacer(),
+              const SizedBox(width: 8),
 
-          // Real Location Search Button (ស្វែងរកទីតាំងពិតៗ)
-          GestureDetector(
-            onTap: () => _showRealLocationSearchModal(context),
-            child: Container(
-              width: 36,
-              height: 36,
-              margin: const EdgeInsets.only(right: 8),
-              decoration: BoxDecoration(
-                color: _neuBg,
-                shape: BoxShape.circle,
-                border: Border.all(color: Colors.white, width: 1.2),
-                boxShadow: neuExtrudedShadows(distance: 2, blur: 5),
+              // Live RTK / GPS Precision Status
+              Expanded(
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: GestureDetector(
+                    onTap: () => _showRtkConnectionModal(context),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+                      decoration: BoxDecoration(
+                        color: _isRtkConnected
+                            ? const Color(0xFF10B981).withOpacity(0.20)
+                            : Colors.white.withOpacity(0.07),
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(
+                          color: _isRtkConnected
+                              ? const Color(0xFF10B981).withOpacity(0.6)
+                              : Colors.white.withOpacity(0.10),
+                          width: 1,
+                        ),
+                      ),
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Container(
+                              width: 7,
+                              height: 7,
+                              decoration: BoxDecoration(
+                                color: _isRtkConnected
+                                    ? const Color(0xFFA3E635)
+                                    : (_isGpsLocked ? const Color(0xFFA3E635) : const Color(0xFFFBBF24)),
+                                shape: BoxShape.circle,
+                              ),
+                            ),
+                            const SizedBox(width: 5),
+                            Text(
+                              _isRtkConnected
+                                  ? 'RTK ±${(_gpsAccuracy * 100).toStringAsFixed(1)}cm'
+                                  : 'GPS ±${_gpsAccuracy.toStringAsFixed(0)}m',
+                              style: TextStyle(
+                                color: _isRtkConnected ? const Color(0xFFA3E635) : const Color(0xFFF1F5F9),
+                                fontWeight: FontWeight.w800,
+                                fontSize: 11,
+                              ),
+                            ),
+                            const SizedBox(width: 4),
+                            Text(
+                              '▲+${_gpsAltitude.toStringAsFixed(0)}m',
+                              style: const TextStyle(
+                                color: Color(0xFF94A3B8),
+                                fontWeight: FontWeight.w600,
+                                fontSize: 10,
+                              ),
+                            ),
+                            if (_isRtkConnected) ...[
+                              const SizedBox(width: 4),
+                              Text(
+                                ' ($_satellitesCount)',
+                                style: const TextStyle(
+                                  color: Color(0xFFA3E635),
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
               ),
-              child: const Icon(
-                Icons.search_rounded,
-                color: _neuCobalt,
-                size: 20,
-              ),
-            ),
-          ),
+              const SizedBox(width: 6),
 
-          // Active Mode Pill Trigger (Opens clean tool selector)
-          GestureDetector(
-            onTap: () => _showModePickerModal(context),
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-              decoration: BoxDecoration(
-                gradient: const LinearGradient(colors: [_neuCobalt, _neuCobaltDark]),
-                borderRadius: BorderRadius.circular(18),
-                border: Border.all(color: Colors.white, width: 1.2),
+              // Search Location / Province / Commune / Coordinates
+              GestureDetector(
+                onTap: () => _showRealLocationSearchModal(context),
+                child: Container(
+                  width: 34,
+                  height: 34,
+                  margin: const EdgeInsets.only(right: 6),
+                  decoration: BoxDecoration(
+                    color: Colors.white.withOpacity(0.08),
+                    shape: BoxShape.circle,
+                    border: Border.all(color: Colors.white.withOpacity(0.14), width: 1),
+                  ),
+                  child: const Icon(
+                    Icons.search_rounded,
+                    color: Color(0xFF38BDF8),
+                    size: 18,
+                  ),
+                ),
+              ),
+
+              // Active Mode Pill Trigger
+              GestureDetector(
+                onTap: () => _showModePickerModal(context),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
+                  decoration: BoxDecoration(
+                    gradient: const LinearGradient(colors: [Color(0xFF2563EB), Color(0xFF1D4ED8)]),
+                    borderRadius: BorderRadius.circular(18),
+                    border: Border.all(color: Colors.white.withOpacity(0.22), width: 1),
                 boxShadow: [
                   BoxShadow(
                     color: _neuCobalt.withOpacity(0.4),
@@ -3725,6 +3995,8 @@ class _MapMeasurementScreenState extends State<MapMeasurementScreen> {
           ),
         ],
       ),
+        ),
+      ),
     );
   }
 
@@ -3737,7 +4009,7 @@ class _MapMeasurementScreenState extends State<MapMeasurementScreen> {
       decoration: BoxDecoration(
         color: _neuBg.withOpacity(0.96),
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: Colors.white, width: 1.4),
+        border: Border.all(color: AppColors.borderDark, width: 1.4),
         boxShadow: neuExtrudedShadows(distance: 3, blur: 8),
       ),
       child: Column(
@@ -3886,7 +4158,7 @@ class _MapMeasurementScreenState extends State<MapMeasurementScreen> {
       decoration: BoxDecoration(
         color: _neuBg.withOpacity(0.96),
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: Colors.white, width: 1.4),
+        border: Border.all(color: AppColors.borderDark, width: 1.4),
         boxShadow: neuExtrudedShadows(distance: 3, blur: 8),
       ),
       child: Row(
@@ -3978,7 +4250,7 @@ class _MapMeasurementScreenState extends State<MapMeasurementScreen> {
               decoration: BoxDecoration(
                 color: const Color(0xFF1E2638).withOpacity(0.92),
                 borderRadius: BorderRadius.circular(10),
-                border: Border.all(color: Colors.white, width: 1.1),
+                border: Border.all(color: AppColors.borderDark, width: 1.1),
                 boxShadow: [
                   BoxShadow(color: Colors.black.withOpacity(0.3), blurRadius: 6, offset: const Offset(0, 2)),
                 ],
@@ -4052,7 +4324,7 @@ class _MapMeasurementScreenState extends State<MapMeasurementScreen> {
               decoration: BoxDecoration(
                 color: isRightAngle ? const Color(0xFF10B981) : const Color(0xFF1E2638).withOpacity(0.85),
                 borderRadius: BorderRadius.circular(6),
-                border: Border.all(color: Colors.white, width: 0.9),
+                border: Border.all(color: AppColors.borderDark, width: 0.9),
                 boxShadow: [
                   BoxShadow(color: Colors.black.withOpacity(0.25), blurRadius: 4),
                 ],
@@ -4111,7 +4383,7 @@ class _MapMeasurementScreenState extends State<MapMeasurementScreen> {
                 decoration: BoxDecoration(
                   color: const Color(0xFFEF4444),
                   shape: BoxShape.circle,
-                  border: Border.all(color: Colors.white, width: 1.5),
+                  border: Border.all(color: AppColors.borderDark, width: 1.5),
                   boxShadow: [
                     BoxShadow(color: const Color(0xFFEF4444).withOpacity(0.6), blurRadius: 6),
                   ],
@@ -4174,7 +4446,7 @@ class _MapMeasurementScreenState extends State<MapMeasurementScreen> {
             decoration: BoxDecoration(
               color: _neuBg,
               borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: Colors.white, width: 1.4),
+              border: Border.all(color: AppColors.borderDark, width: 1.4),
               boxShadow: neuExtrudedShadows(distance: 2.5, blur: 6),
             ),
             child: Column(
@@ -4247,7 +4519,7 @@ class _MapMeasurementScreenState extends State<MapMeasurementScreen> {
           decoration: BoxDecoration(
             color: _neuBg,
             borderRadius: const BorderRadius.vertical(top: Radius.circular(32)),
-            border: Border.all(color: Colors.white, width: 1.5),
+            border: Border.all(color: AppColors.borderDark, width: 1.5),
             boxShadow: neuExtrudedShadows(distance: 8, blur: 24),
           ),
           child: Column(
@@ -4432,7 +4704,7 @@ class _MapMeasurementScreenState extends State<MapMeasurementScreen> {
                         decoration: BoxDecoration(
                           color: _neuBg,
                           borderRadius: BorderRadius.circular(14),
-                          border: Border.all(color: Colors.white, width: 1.2),
+                          border: Border.all(color: AppColors.borderDark, width: 1.2),
                           boxShadow: neuExtrudedShadows(distance: 2, blur: 5),
                         ),
                         child: const Center(
@@ -4514,7 +4786,7 @@ class _MapMeasurementScreenState extends State<MapMeasurementScreen> {
         decoration: BoxDecoration(
           color: _neuBg,
           borderRadius: const BorderRadius.vertical(top: Radius.circular(30)),
-          border: Border.all(color: Colors.white, width: 1.5),
+          border: Border.all(color: AppColors.borderDark, width: 1.5),
           boxShadow: neuExtrudedShadows(distance: 6, blur: 20),
         ),
         child: Column(
@@ -4540,7 +4812,7 @@ class _MapMeasurementScreenState extends State<MapMeasurementScreen> {
                   decoration: BoxDecoration(
                     color: _neuBg,
                     shape: BoxShape.circle,
-                    border: Border.all(color: Colors.white, width: 1.2),
+                    border: Border.all(color: AppColors.borderDark, width: 1.2),
                     boxShadow: neuExtrudedShadows(distance: 2, blur: 5),
                   ),
                   child: const Icon(Icons.straighten_rounded, color: _neuCobalt, size: 20),
@@ -4682,7 +4954,7 @@ class _MapMeasurementScreenState extends State<MapMeasurementScreen> {
       decoration: BoxDecoration(
         color: _neuBg,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: Colors.white, width: 1.2),
+        border: Border.all(color: AppColors.borderDark, width: 1.2),
         boxShadow: neuExtrudedShadows(distance: 2, blur: 5),
       ),
       child: Column(
@@ -4716,7 +4988,7 @@ class _MapMeasurementScreenState extends State<MapMeasurementScreen> {
           decoration: BoxDecoration(
             color: _neuBg,
             borderRadius: const BorderRadius.vertical(top: Radius.circular(32)),
-            border: Border.all(color: Colors.white, width: 1.5),
+            border: Border.all(color: AppColors.borderDark, width: 1.5),
             boxShadow: neuExtrudedShadows(distance: 8, blur: 24),
           ),
           child: Column(
@@ -4742,7 +5014,7 @@ class _MapMeasurementScreenState extends State<MapMeasurementScreen> {
                     decoration: BoxDecoration(
                       color: _neuBg,
                       shape: BoxShape.circle,
-                      border: Border.all(color: Colors.white, width: 1.2),
+                      border: Border.all(color: AppColors.borderDark, width: 1.2),
                       boxShadow: neuExtrudedShadows(distance: 2, blur: 5),
                     ),
                     child: const Icon(Icons.tune_rounded, color: Color(0xFF0284C7), size: 20),
@@ -4816,7 +5088,7 @@ class _MapMeasurementScreenState extends State<MapMeasurementScreen> {
                   decoration: BoxDecoration(
                     color: _neuBg,
                     borderRadius: BorderRadius.circular(18),
-                    border: Border.all(color: Colors.white, width: 1.2),
+                    border: Border.all(color: AppColors.borderDark, width: 1.2),
                     boxShadow: neuExtrudedShadows(distance: 2, blur: 6),
                   ),
                   child: Row(
@@ -4940,7 +5212,7 @@ class _MapMeasurementScreenState extends State<MapMeasurementScreen> {
                                 decoration: BoxDecoration(
                                   color: isSel ? _neuCobalt : _neuBg,
                                   borderRadius: BorderRadius.circular(12),
-                                  border: Border.all(color: Colors.white, width: 1.2),
+                                  border: Border.all(color: AppColors.borderDark, width: 1.2),
                                   boxShadow: isSel
                                       ? [BoxShadow(color: _neuCobalt.withOpacity(0.4), blurRadius: 6, offset: const Offset(0, 2))]
                                       : neuExtrudedShadows(distance: 1.5, blur: 4),
@@ -5141,7 +5413,7 @@ class _MapMeasurementScreenState extends State<MapMeasurementScreen> {
       decoration: BoxDecoration(
         color: _neuBg,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: Colors.white, width: 1.2),
+        border: Border.all(color: AppColors.borderDark, width: 1.2),
         boxShadow: neuExtrudedShadows(distance: 2, blur: 5),
       ),
       child: Row(
@@ -5185,7 +5457,7 @@ class _MapMeasurementScreenState extends State<MapMeasurementScreen> {
         decoration: BoxDecoration(
           color: _neuBg,
           borderRadius: const BorderRadius.vertical(top: Radius.circular(32)),
-          border: Border.all(color: Colors.white, width: 1.5),
+          border: Border.all(color: AppColors.borderDark, width: 1.5),
           boxShadow: neuExtrudedShadows(distance: 8, blur: 24),
         ),
         child: Column(
@@ -5210,7 +5482,7 @@ class _MapMeasurementScreenState extends State<MapMeasurementScreen> {
                   decoration: BoxDecoration(
                     color: _neuBg,
                     shape: BoxShape.circle,
-                    border: Border.all(color: Colors.white, width: 1.2),
+                    border: Border.all(color: AppColors.borderDark, width: 1.2),
                     boxShadow: neuExtrudedShadows(distance: 2, blur: 5),
                   ),
                   child: const Icon(Icons.description_rounded, color: _neuCobalt, size: 20),
@@ -5319,7 +5591,7 @@ class _MapMeasurementScreenState extends State<MapMeasurementScreen> {
                           decoration: BoxDecoration(
                             color: _neuBg,
                             borderRadius: BorderRadius.circular(16),
-                            border: Border.all(color: Colors.white, width: 1.2),
+                            border: Border.all(color: AppColors.borderDark, width: 1.2),
                             boxShadow: neuExtrudedShadows(distance: 2, blur: 5),
                           ),
                           child: Column(
@@ -5408,7 +5680,7 @@ class _MapMeasurementScreenState extends State<MapMeasurementScreen> {
         decoration: BoxDecoration(
           color: _neuBg,
           borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: Colors.white, width: 1.2),
+          border: Border.all(color: AppColors.borderDark, width: 1.2),
           boxShadow: neuExtrudedShadows(distance: 2, blur: 5),
         ),
         child: Row(
@@ -5438,7 +5710,7 @@ class _MapMeasurementScreenState extends State<MapMeasurementScreen> {
       decoration: BoxDecoration(
         color: _neuBg,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: Colors.white, width: 1.5),
+        border: Border.all(color: AppColors.borderDark, width: 1.5),
         boxShadow: neuExtrudedShadows(distance: 4, blur: 12),
       ),
       child: Row(
@@ -5502,7 +5774,7 @@ class _MapMeasurementScreenState extends State<MapMeasurementScreen> {
           decoration: BoxDecoration(
             color: _neuInputBg,
             borderRadius: BorderRadius.circular(7),
-            border: Border.all(color: Colors.white, width: 1),
+            border: Border.all(color: AppColors.borderDark, width: 1),
           ),
           child: Icon(icon, color: _neuCobalt, size: 15),
         ),
@@ -5524,7 +5796,7 @@ class _MapMeasurementScreenState extends State<MapMeasurementScreen> {
         decoration: BoxDecoration(
           color: _neuBg,
           borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: Colors.white, width: 1.2),
+          border: Border.all(color: AppColors.borderDark, width: 1.2),
           boxShadow: neuExtrudedShadows(distance: 2, blur: 5),
         ),
         child: Row(
@@ -5570,7 +5842,7 @@ class _MapMeasurementScreenState extends State<MapMeasurementScreen> {
           decoration: BoxDecoration(
             color: _neuBg,
             borderRadius: const BorderRadius.vertical(top: Radius.circular(32)),
-            border: Border.all(color: Colors.white, width: 1.5),
+            border: Border.all(color: AppColors.borderDark, width: 1.5),
             boxShadow: neuExtrudedShadows(distance: 8, blur: 24),
           ),
           child: Column(
@@ -5645,11 +5917,14 @@ class _MapMeasurementScreenState extends State<MapMeasurementScreen> {
                       setState(() => _rtkDeviceName = dev);
                     },
                     child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+                      padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7.5),
                       decoration: BoxDecoration(
-                        color: isSel ? _neuCobalt : _neuInputBg,
+                        color: isSel ? const Color(0xFF2563EB) : const Color(0xFF1E2633),
                         borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: isSel ? _neuCobalt : Colors.white, width: 1.2),
+                        border: Border.all(
+                          color: isSel ? const Color(0xFF38BDF8).withOpacity(0.6) : Colors.white.withOpacity(0.09),
+                          width: 1.0,
+                        ),
                       ),
                       child: Text(
                         dev,
@@ -5671,7 +5946,7 @@ class _MapMeasurementScreenState extends State<MapMeasurementScreen> {
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         const Text('CORS Network (កម្ពុជា):', style: TextStyle(color: _neuTextDark, fontSize: 11, fontWeight: FontWeight.bold)),
-                        Text('MPWT Cambodia CORS', style: TextStyle(color: _neuCobaltDark, fontSize: 11, fontWeight: FontWeight.w900)),
+                        const Text('MPWT Cambodia CORS', style: TextStyle(color: Color(0xFF38BDF8), fontSize: 11, fontWeight: FontWeight.w800)),
                       ],
                     ),
                     const SizedBox(height: 4),
@@ -5764,7 +6039,7 @@ class _MapMeasurementScreenState extends State<MapMeasurementScreen> {
             decoration: BoxDecoration(
               color: _neuBg,
               borderRadius: const BorderRadius.vertical(top: Radius.circular(32)),
-              border: Border.all(color: Colors.white, width: 1.5),
+              border: Border.all(color: AppColors.borderDark, width: 1.5),
               boxShadow: neuExtrudedShadows(distance: 8, blur: 24),
             ),
             child: Column(
@@ -5806,9 +6081,12 @@ class _MapMeasurementScreenState extends State<MapMeasurementScreen> {
                           child: Container(
                             padding: const EdgeInsets.symmetric(vertical: 9),
                             decoration: BoxDecoration(
-                              color: isSel ? _neuCobalt : _neuInputBg,
+                              color: isSel ? const Color(0xFF2563EB) : const Color(0xFF1E2633),
                               borderRadius: BorderRadius.circular(12),
-                              border: Border.all(color: isSel ? _neuCobalt : Colors.white, width: 1.2),
+                              border: Border.all(
+                                color: isSel ? const Color(0xFF38BDF8).withOpacity(0.6) : Colors.white.withOpacity(0.09),
+                                width: 1.0,
+                              ),
                             ),
                             child: Center(
                               child: Text(
@@ -5925,7 +6203,7 @@ class _MapMeasurementScreenState extends State<MapMeasurementScreen> {
         decoration: BoxDecoration(
           color: _neuBg,
           borderRadius: const BorderRadius.vertical(top: Radius.circular(32)),
-          border: Border.all(color: Colors.white, width: 1.5),
+          border: Border.all(color: AppColors.borderDark, width: 1.5),
           boxShadow: neuExtrudedShadows(distance: 8, blur: 24),
         ),
         child: Column(
@@ -5988,7 +6266,7 @@ class _MapMeasurementScreenState extends State<MapMeasurementScreen> {
                       decoration: BoxDecoration(
                         color: _neuBg,
                         borderRadius: BorderRadius.circular(14),
-                        border: Border.all(color: Colors.white, width: 1.2),
+                        border: Border.all(color: AppColors.borderDark, width: 1.2),
                       ),
                       child: const Center(child: Text('ប្លង់គំរូ (Sample)', style: TextStyle(color: _neuTextDark, fontSize: 11.5, fontWeight: FontWeight.bold))),
                     ),
@@ -6051,7 +6329,7 @@ class _MapMeasurementScreenState extends State<MapMeasurementScreen> {
             decoration: BoxDecoration(
               color: _neuBg,
               borderRadius: const BorderRadius.vertical(top: Radius.circular(32)),
-              border: Border.all(color: Colors.white, width: 1.5),
+              border: Border.all(color: AppColors.borderDark, width: 1.5),
               boxShadow: neuExtrudedShadows(distance: 8, blur: 24),
             ),
             child: Column(
@@ -6183,7 +6461,7 @@ class _MapMeasurementScreenState extends State<MapMeasurementScreen> {
         decoration: BoxDecoration(
           color: _neuBg,
           borderRadius: const BorderRadius.vertical(top: Radius.circular(32)),
-          border: Border.all(color: Colors.white, width: 1.5),
+          border: Border.all(color: AppColors.borderDark, width: 1.5),
           boxShadow: neuExtrudedShadows(distance: 8, blur: 24),
         ),
         child: Column(
@@ -6251,7 +6529,7 @@ class _MapMeasurementScreenState extends State<MapMeasurementScreen> {
                         return Container(
                           margin: const EdgeInsets.only(bottom: 6),
                           padding: const EdgeInsets.all(10),
-                          decoration: BoxDecoration(color: _neuBg, borderRadius: BorderRadius.circular(12), border: Border.all(color: Colors.white, width: 1)),
+                          decoration: BoxDecoration(color: _neuBg, borderRadius: BorderRadius.circular(12), border: Border.all(color: AppColors.borderDark, width: 1)),
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
@@ -6330,7 +6608,7 @@ class _MapMeasurementScreenState extends State<MapMeasurementScreen> {
         backgroundColor: Colors.transparent,
         child: Container(
           padding: const EdgeInsets.all(20),
-          decoration: BoxDecoration(color: _neuBg, borderRadius: BorderRadius.circular(28), border: Border.all(color: Colors.white, width: 1.5)),
+          decoration: BoxDecoration(color: _neuBg, borderRadius: BorderRadius.circular(28), border: Border.all(color: AppColors.borderDark, width: 1.5)),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -6538,7 +6816,7 @@ class _MapMeasurementScreenState extends State<MapMeasurementScreen> {
           decoration: BoxDecoration(
             color: _neuBg,
             borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
-            border: Border.all(color: Colors.white, width: 1.5),
+            border: Border.all(color: AppColors.borderDark, width: 1.5),
             boxShadow: neuExtrudedShadows(distance: 6, blur: 20),
           ),
           child: Column(
@@ -6606,7 +6884,7 @@ class _MapMeasurementScreenState extends State<MapMeasurementScreen> {
                         decoration: BoxDecoration(
                           color: _neuBg,
                           borderRadius: BorderRadius.circular(14),
-                          border: Border.all(color: Colors.white, width: 1.2),
+                          border: Border.all(color: AppColors.borderDark, width: 1.2),
                           boxShadow: neuExtrudedShadows(distance: 2, blur: 5),
                         ),
                         child: const Center(
@@ -6703,7 +6981,7 @@ class _MapMeasurementScreenState extends State<MapMeasurementScreen> {
             decoration: BoxDecoration(
               color: _neuBg,
               borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
-              border: Border.all(color: Colors.white, width: 1.5),
+              border: Border.all(color: AppColors.borderDark, width: 1.5),
               boxShadow: neuExtrudedShadows(distance: 6, blur: 20),
             ),
             child: Column(
@@ -6869,7 +7147,7 @@ class _MapMeasurementScreenState extends State<MapMeasurementScreen> {
                               decoration: BoxDecoration(
                                 color: _neuBg,
                                 borderRadius: BorderRadius.circular(12),
-                                border: Border.all(color: Colors.white, width: 1),
+                                border: Border.all(color: AppColors.borderDark, width: 1),
                                 boxShadow: neuExtrudedShadows(distance: 1.5, blur: 4),
                               ),
                               child: Row(
@@ -6947,7 +7225,7 @@ class _MapMeasurementScreenState extends State<MapMeasurementScreen> {
         decoration: BoxDecoration(
           color: _neuBg,
           borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
-          border: Border.all(color: Colors.white, width: 1.5),
+          border: Border.all(color: AppColors.borderDark, width: 1.5),
           boxShadow: neuExtrudedShadows(distance: 6, blur: 20),
         ),
         child: Column(
@@ -7059,6 +7337,604 @@ class _MapMeasurementScreenState extends State<MapMeasurementScreen> {
     );
   }
 
+  void _showMapStylePickerModal(BuildContext context) {
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Colors.transparent,
+      isScrollControlled: true,
+      builder: (ctx) {
+        return ClipRRect(
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+          child: BackdropFilter(
+            filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
+            child: Container(
+              padding: const EdgeInsets.fromLTRB(20, 14, 20, 26),
+              decoration: BoxDecoration(
+                color: const Color(0xE6151B24),
+                borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+                border: Border.all(color: Colors.white.withOpacity(0.14), width: 1),
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Center(
+                    child: Container(
+                      width: 40,
+                      height: 4,
+                      decoration: BoxDecoration(
+                        color: Colors.white.withOpacity(0.22),
+                        borderRadius: BorderRadius.circular(2),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  const Row(
+                    children: [
+                      Icon(Icons.layers_rounded, color: Color(0xFF38BDF8), size: 22),
+                      SizedBox(width: 10),
+                      Text(
+                        'ជ្រើសរើសប្រភេទផែនទី (Map Layers)',
+                        style: TextStyle(
+                          color: Color(0xFFF8FAFC),
+                          fontSize: 16,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 14),
+                  ...List.generate(_mapStyles.length, (idx) {
+                    final style = _mapStyles[idx];
+                    final isSel = _mapStyleIndex == idx;
+                    return Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: GestureDetector(
+                        onTap: () {
+                          setState(() => _mapStyleIndex = idx);
+                          Navigator.pop(ctx);
+                        },
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+                          decoration: BoxDecoration(
+                            color: isSel ? const Color(0xFF1D2939) : const Color(0xFF1E2633),
+                            borderRadius: BorderRadius.circular(14),
+                            border: Border.all(
+                              color: isSel
+                                  ? const Color(0xFF38BDF8).withOpacity(0.6)
+                                  : Colors.white.withOpacity(0.08),
+                              width: isSel ? 1.3 : 1.0,
+                            ),
+                          ),
+                          child: Row(
+                            children: [
+                              Icon(
+                                idx == 0 || idx == 1 || idx == 4
+                                    ? Icons.satellite_alt_rounded
+                                    : Icons.map_outlined,
+                                color: isSel ? const Color(0xFF38BDF8) : const Color(0xFF94A3B8),
+                                size: 19,
+                              ),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Text(
+                                  style['name'] ?? 'Map Style',
+                                  style: TextStyle(
+                                    color: isSel ? const Color(0xFFF8FAFC) : const Color(0xFFCBD5E1),
+                                    fontSize: 13,
+                                    fontWeight: isSel ? FontWeight.w800 : FontWeight.w600,
+                                  ),
+                                ),
+                              ),
+                              if (isSel)
+                                const Icon(Icons.check_circle_rounded, color: Color(0xFF38BDF8), size: 19),
+                            ],
+                          ),
+                        ),
+                      ),
+                    );
+                  }),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  // ─────────────────────────────────────────────────────────────
+  // AI SURVEY PRECISION INSPECTOR & AUTO-FIXER
+  // ─────────────────────────────────────────────────────────────
+  void _showAiPrecisionInspectorModal(BuildContext context) {
+    if (_polygonPoints.length < 3) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('សូមដាក់បង្គោលដីយ៉ាងតិច ៣ ចំណុច ដើម្បីឱ្យ AI ពិនិត្យសុក្រឹតភាព!'),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+      return;
+    }
+
+    // Run real geometric & GPS precision diagnostics
+    final int n = _polygonPoints.length;
+    int score = 100;
+    final List<Map<String, dynamic>> findings = [];
+
+    // 1. GPS Signal Check
+    if (_gpsAccuracy > 15.0) {
+      score -= 18;
+      findings.add({
+        'icon': Icons.gps_off_rounded,
+        'color': const Color(0xFFF87171),
+        'text': 'សញ្ញា GPS ខ្សោយ (±${_gpsAccuracy.toStringAsFixed(0)}m) — គួររង់ចាំ GPS ច្បាស់ ±3m',
+      });
+    } else if (_gpsAccuracy > 5.0) {
+      score -= 8;
+      findings.add({
+        'icon': Icons.gps_not_fixed_rounded,
+        'color': const Color(0xFFFBBF24),
+        'text': 'សញ្ញា GPS មធ្យម (±${_gpsAccuracy.toStringAsFixed(1)}m)',
+      });
+    } else {
+      findings.add({
+        'icon': Icons.gps_fixed_rounded,
+        'color': const Color(0xFFA3E635),
+        'text': 'សញ្ញា GPS ច្បាស់ល្អ (±${_gpsAccuracy.toStringAsFixed(1)}m)',
+      });
+    }
+
+    // 2. Duplicate / Too-Close Points (< 1.0m)
+    int closeCount = 0;
+    for (int i = 0; i < n; i++) {
+      final d = haversineDistance(_polygonPoints[i], _polygonPoints[(i + 1) % n]);
+      if (d < 1.0) closeCount++;
+    }
+    if (closeCount > 0) {
+      score -= 15 * closeCount;
+      findings.add({
+        'icon': Icons.control_point_duplicate_rounded,
+        'color': const Color(0xFFF87171),
+        'text': 'រកឃើញបង្គោលជាន់គ្នាឬជិតគ្នាពេក (< 1m) ចំនួន $closeCount កន្លែង',
+      });
+    }
+
+    // 3. Self-Intersection (Crossed Edges) Check
+    bool hasCrossing = false;
+    if (n >= 4) {
+      for (int i = 0; i < n; i++) {
+        final a1 = _polygonPoints[i];
+        final a2 = _polygonPoints[(i + 1) % n];
+        for (int j = i + 2; j < n; j++) {
+          if (i == 0 && j == n - 1) continue;
+          final b1 = _polygonPoints[j];
+          final b2 = _polygonPoints[(j + 1) % n];
+          if (_segmentsIntersect(a1, a2, b1, b2)) {
+            hasCrossing = true;
+            break;
+          }
+        }
+        if (hasCrossing) break;
+      }
+    }
+    if (hasCrossing) {
+      score -= 30;
+      findings.add({
+        'icon': Icons.warning_amber_rounded,
+        'color': const Color(0xFFF87171),
+        'text': 'ខ្សែព្រំដីកាត់ខ្វែងគ្នា (Crossed Edges) — AI អាចតម្រៀបជ្រុងឡើងវិញបាន',
+      });
+    }
+
+    // 4. Corner Angle Squareness & Redundant Collinear Points
+    double maxAngleDev = 0.0;
+    int redundantCount = 0;
+    final double refLatRad = _polygonPoints[0].latitude * math.pi / 180.0;
+    final double mPerLat = 111320.0;
+    final double mPerLng = 111320.0 * math.cos(refLatRad);
+
+    for (int i = 0; i < n; i++) {
+      final prev = _polygonPoints[(i - 1 + n) % n];
+      final curr = _polygonPoints[i];
+      final next = _polygonPoints[(i + 1) % n];
+
+      final v1x = (prev.longitude - curr.longitude) * mPerLng;
+      final v1y = (prev.latitude - curr.latitude) * mPerLat;
+      final v2x = (next.longitude - curr.longitude) * mPerLng;
+      final v2y = (next.latitude - curr.latitude) * mPerLat;
+
+      final len1 = math.sqrt(v1x * v1x + v1y * v1y);
+      final len2 = math.sqrt(v2x * v2x + v2y * v2y);
+      if (len1 > 0.01 && len2 > 0.01) {
+        final dot = ((v1x * v2x + v1y * v2y) / (len1 * len2)).clamp(-1.0, 1.0);
+        final angleDeg = math.acos(dot) * 180.0 / math.pi;
+        if (n == 4) {
+          final dev = (angleDeg - 90.0).abs();
+          if (dev > maxAngleDev) maxAngleDev = dev;
+        }
+        if (angleDeg > 173.0) {
+          redundantCount++;
+        }
+      }
+    }
+
+    if (n == 4 && maxAngleDev > 1.5 && !hasCrossing) {
+      score -= (maxAngleDev * 1.2).round().clamp(4, 22);
+      findings.add({
+        'icon': Icons.crop_square_rounded,
+        'color': const Color(0xFFFBBF24),
+        'text': 'មុំជ្រុងទាំង ៤ មិនទាន់កែង 90° (ល្អៀង ±${maxAngleDev.toStringAsFixed(1)}°) — អាចឱ្យ AI កែឱ្យកែងស្អាត',
+      });
+    } else if (n == 4 && !hasCrossing) {
+      findings.add({
+        'icon': Icons.verified_rounded,
+        'color': const Color(0xFFA3E635),
+        'text': 'មុំកែងទាំង ៤ សុក្រឹតល្អ (ល្អៀង ±${maxAngleDev.toStringAsFixed(1)}°)',
+      });
+    }
+
+    if (redundantCount > 0) {
+      score -= 6 * redundantCount;
+      findings.add({
+        'icon': Icons.auto_fix_high_rounded,
+        'color': const Color(0xFF38BDF8),
+        'text': 'មានចំណុចលើសនៅលើបន្ទាត់ត្រង់ ចំនួន $redundantCount ចំណុច',
+      });
+    }
+
+    score = score.clamp(15, 100);
+    final Color scoreColor = score >= 90
+        ? const Color(0xFFA3E635)
+        : (score >= 70 ? const Color(0xFFFBBF24) : const Color(0xFFF87171));
+    final String scoreLabel = score >= 90
+        ? 'សុក្រឹតល្អ'
+        : (score >= 70 ? 'គួរកែសម្រួល' : 'ត្រូវការ AI កែ');
+
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Colors.transparent,
+      isScrollControlled: true,
+      builder: (ctx) {
+        return ClipRRect(
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+          child: BackdropFilter(
+            filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
+            child: Container(
+              padding: const EdgeInsets.fromLTRB(20, 14, 20, 26),
+              decoration: BoxDecoration(
+                color: const Color(0xE6151B24),
+                borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+                border: Border.all(color: Colors.white.withOpacity(0.14), width: 1),
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Center(
+                    child: Container(
+                      width: 40,
+                      height: 4,
+                      decoration: BoxDecoration(
+                        color: Colors.white.withOpacity(0.22),
+                        borderRadius: BorderRadius.circular(2),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  Row(
+                    children: [
+                      Container(
+                        width: 42,
+                        height: 42,
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFC084FC).withOpacity(0.16),
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(color: const Color(0xFFC084FC).withOpacity(0.45)),
+                        ),
+                        child: const Icon(Icons.auto_awesome_rounded, color: Color(0xFFC084FC), size: 22),
+                      ),
+                      const SizedBox(width: 12),
+                      const Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'AI ពិនិត្យសុក្រឹតភាពប្លង់ដី',
+                              style: TextStyle(
+                                color: Color(0xFFF8FAFC),
+                                fontSize: 16.5,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                            Text(
+                              'វិភាគមុំជ្រុង ខ្សែព្រំដី និងសញ្ញា GPS ស្វ័យប្រវត្តិ',
+                              style: TextStyle(
+                                color: Color(0xFF94A3B8),
+                                fontSize: 11.5,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
+                        decoration: BoxDecoration(
+                          color: scoreColor.withOpacity(0.15),
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(color: scoreColor.withOpacity(0.5)),
+                        ),
+                        child: Text(
+                          '$score% • $scoreLabel',
+                          style: TextStyle(
+                            color: scoreColor,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 16),
+
+                  // Findings List
+                  ...findings.map((f) {
+                    final Color c = f['color'] as Color;
+                    return Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFF1E2633),
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(color: Colors.white.withOpacity(0.08)),
+                        ),
+                        child: Row(
+                          children: [
+                            Icon(f['icon'] as IconData, color: c, size: 18),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Text(
+                                f['text'] as String,
+                                style: const TextStyle(
+                                  color: Color(0xFFE2E8F0),
+                                  fontSize: 12.5,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    );
+                  }),
+                  const SizedBox(height: 10),
+
+                  // AI One-Tap Auto-Fix Buttons
+                  if (n == 4 && maxAngleDev > 1.0 && !hasCrossing) ...[
+                    GestureDetector(
+                      onTap: () {
+                        Navigator.pop(ctx);
+                        _aiSquareFourPointPlot();
+                      },
+                      child: Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.symmetric(vertical: 13),
+                        decoration: BoxDecoration(
+                          gradient: const LinearGradient(
+                            colors: [Color(0xFF2563EB), Color(0xFF1D4ED8)],
+                          ),
+                          borderRadius: BorderRadius.circular(16),
+                        ),
+                        child: const Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Icon(Icons.crop_square_rounded, color: Color(0xFFA3E635), size: 18),
+                            SizedBox(width: 8),
+                            Text(
+                              'AI កែមុំជ្រុងឱ្យកែង 90° (Square Plot)',
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontSize: 13.5,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                  ],
+
+                  if (hasCrossing || closeCount > 0 || redundantCount > 0) ...[
+                    GestureDetector(
+                      onTap: () {
+                        Navigator.pop(ctx);
+                        _aiCleanAndUntanglePlot(hasCrossing: hasCrossing);
+                      },
+                      child: Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.symmetric(vertical: 13),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFF10B981).withOpacity(0.18),
+                          borderRadius: BorderRadius.circular(16),
+                          border: Border.all(color: const Color(0xFF10B981).withOpacity(0.5)),
+                        ),
+                        child: const Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Icon(Icons.auto_fix_high_rounded, color: Color(0xFFA3E635), size: 18),
+                            SizedBox(width: 8),
+                            Text(
+                              'AI តម្រៀប & សម្អាតចំណុចលើសស្វ័យប្រវត្តិ',
+                              style: TextStyle(
+                                color: Color(0xFFA3E635),
+                                fontSize: 13.5,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                  ],
+
+                  GestureDetector(
+                    onTap: () => Navigator.pop(ctx),
+                    child: Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.symmetric(vertical: 12),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF1E2633),
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(color: Colors.white.withOpacity(0.10)),
+                      ),
+                      child: const Center(
+                        child: Text(
+                          'បិទ',
+                          style: TextStyle(
+                            color: Color(0xFFCBD5E1),
+                            fontSize: 13,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  bool _segmentsIntersect(LatLng p1, LatLng p2, LatLng q1, LatLng q2) {
+    double cross(LatLng a, LatLng b, LatLng c) {
+      return (b.longitude - a.longitude) * (c.latitude - a.latitude) -
+          (b.latitude - a.latitude) * (c.longitude - a.longitude);
+    }
+    final d1 = cross(q1, q2, p1);
+    final d2 = cross(q1, q2, p2);
+    final d3 = cross(p1, p2, q1);
+    final d4 = cross(p1, p2, q2);
+    return ((d1 > 0 && d2 < 0) || (d1 < 0 && d2 > 0)) &&
+        ((d3 > 0 && d4 < 0) || (d3 < 0 && d4 > 0));
+  }
+
+  void _aiSquareFourPointPlot() {
+    if (_polygonPoints.length != 4) return;
+    double cLat = 0, cLng = 0;
+    for (final p in _polygonPoints) {
+      cLat += p.latitude;
+      cLng += p.longitude;
+    }
+    cLat /= 4;
+    cLng /= 4;
+
+    final double mPerLat = 111320.0;
+    final double mPerLng = 111320.0 * math.cos(cLat * math.pi / 180.0);
+
+    final pts = _polygonPoints
+        .map((p) => Offset((p.longitude - cLng) * mPerLng, (p.latitude - cLat) * mPerLat))
+        .toList();
+
+    // Dominant axis angle averaged across opposite edges 0->1 and 3->2
+    final edge0 = pts[1] - pts[0];
+    final edge2 = pts[2] - pts[3];
+    final avgEdge = Offset((edge0.dx + edge2.dx) / 2, (edge0.dy + edge2.dy) / 2);
+    final double theta = math.atan2(avgEdge.dy, avgEdge.dx);
+    final double cosT = math.cos(-theta);
+    final double sinT = math.sin(-theta);
+
+    double minX = double.infinity, maxX = -double.infinity;
+    double minY = double.infinity, maxY = -double.infinity;
+    for (final p in pts) {
+      final rx = p.dx * cosT - p.dy * sinT;
+      final ry = p.dx * sinT + p.dy * cosT;
+      if (rx < minX) minX = rx;
+      if (rx > maxX) maxX = rx;
+      if (ry < minY) minY = ry;
+      if (ry > maxY) maxY = ry;
+    }
+
+    // Preserve exact width & length around centroid
+    final double w = maxX - minX;
+    final double h = maxY - minY;
+    final double hw = w / 2, hh = h / 2;
+
+    final localRect = [
+      Offset(-hw, -hh),
+      Offset(hw, -hh),
+      Offset(hw, hh),
+      Offset(-hw, hh),
+    ];
+
+    final double cosB = math.cos(theta);
+    final double sinB = math.sin(theta);
+
+    setState(() {
+      _polygonPoints.clear();
+      for (final r in localRect) {
+        final wx = r.dx * cosB - r.dy * sinB;
+        final wy = r.dx * sinB + r.dy * cosB;
+        _polygonPoints.add(LatLng(cLat + wy / mPerLat, cLng + wx / mPerLng));
+      }
+      _recalculate();
+    });
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('✨ AI បានកែមុំជ្រុងទាំង ៤ ឱ្យកែង 90.0° ស្អាតរួចរាល់!'),
+        behavior: SnackBarBehavior.floating,
+      ),
+    );
+  }
+
+  void _aiCleanAndUntanglePlot({required bool hasCrossing}) {
+    if (_polygonPoints.length < 3) return;
+    final List<LatLng> cleaned = [];
+    for (final p in _polygonPoints) {
+      if (cleaned.isEmpty || haversineDistance(cleaned.last, p) >= 1.0) {
+        cleaned.add(p);
+      }
+    }
+    if (cleaned.length >= 3 && haversineDistance(cleaned.first, cleaned.last) < 1.0) {
+      cleaned.removeLast();
+    }
+
+    if (hasCrossing && cleaned.length >= 4) {
+      double cLat = 0, cLng = 0;
+      for (final p in cleaned) {
+        cLat += p.latitude;
+        cLng += p.longitude;
+      }
+      cLat /= cleaned.length;
+      cLng /= cleaned.length;
+      cleaned.sort((a, b) {
+        final angA = math.atan2(a.latitude - cLat, a.longitude - cLng);
+        final angB = math.atan2(b.latitude - cLat, b.longitude - cLng);
+        return angA.compareTo(angB);
+      });
+    }
+
+    setState(() {
+      _polygonPoints
+        ..clear()
+        ..addAll(cleaned);
+      _recalculate();
+    });
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('✨ AI បានតម្រៀប និងសម្អាតចំណុចលើសរួចរាល់!'),
+        behavior: SnackBarBehavior.floating,
+      ),
+    );
+  }
+
   Widget _buildToolButton({
     required IconData icon,
     required String tooltip,
@@ -7071,10 +7947,9 @@ class _MapMeasurementScreenState extends State<MapMeasurementScreen> {
         width: 34,
         height: 34,
         decoration: BoxDecoration(
-          color: _neuBg,
+          color: Colors.white.withOpacity(0.08),
           shape: BoxShape.circle,
-          border: Border.all(color: Colors.white, width: 1.2),
-          boxShadow: neuExtrudedShadows(distance: 2, blur: 5),
+          border: Border.all(color: Colors.white.withOpacity(0.10), width: 1),
         ),
         child: Icon(icon, color: color, size: 17),
       ),

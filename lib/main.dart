@@ -59,16 +59,19 @@ class GpsMeasureApp extends StatelessWidget {
             colorScheme: ColorScheme.fromSeed(
               seedColor: primary,
               brightness: Brightness.dark,
+              surface: AppColors.surfaceCard,
             ),
             useMaterial3: true,
             scaffoldBackgroundColor: AppColors.bgDark,
+            dividerColor: AppColors.borderDark,
             appBarTheme: const AppBarTheme(
               backgroundColor: Colors.transparent,
               elevation: 0,
-              foregroundColor: Colors.white,
+              scrolledUnderElevation: 0,
+              foregroundColor: AppColors.textPrimary,
             ),
             textTheme: const TextTheme(
-              bodyMedium: TextStyle(color: Colors.white),
+              bodyMedium: TextStyle(color: AppColors.textPrimary),
             ),
           ),
           home: isLoggedIn ? const HomeScreen() : const LoginScreen(),

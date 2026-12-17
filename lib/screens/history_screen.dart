@@ -22,46 +22,27 @@ class HistoryScreen extends StatefulWidget {
 }
 
 class _HistoryScreenState extends State<HistoryScreen> {
-  // Neumorphic Soft UI Palette
-  static const Color _neuBg = Color(0xFFE8ECF2);
-  static const Color _neuInputBg = Color(0xFFDFE4EC);
-  static const Color _neuDarkShadow = Color(0xFFA6B4C9);
-  static const Color _neuLightShadow = Color(0xFFFFFFFF);
-  static const Color _neuCobalt = Color(0xFF1338BE);
-  static const Color _neuCobaltDark = Color(0xFF0D2888);
-  static const Color _neuTextDark = Color(0xFF1E2638);
-  static const Color _neuTextMuted = Color(0xFF6B7A90);
-  static const Color _neuGreen = Color(0xFF10B981);
+  // Obsidian Slate Dark Palette
+  static const Color _neuBg = AppColors.surfaceCard;
+  static const Color _neuInputBg = AppColors.surfaceSubtle;
+  static const Color _neuDarkShadow = AppColors.borderDark;
+  static const Color _neuCobalt = AppColors.primaryBlue;
+  static const Color _neuCobaltDark = AppColors.primaryBlueDark;
+  static const Color _neuTextDark = AppColors.textPrimary;
+  static const Color _neuTextMuted = AppColors.textMuted;
+  static const Color _neuGreen = AppColors.emerald;
 
   static List<BoxShadow> neuExtrudedShadows({double distance = 4, double blur = 10}) {
-    return [
+    return const [
       BoxShadow(
-        color: _neuDarkShadow.withOpacity(0.55),
-        offset: Offset(distance, distance),
-        blurRadius: blur,
-      ),
-      BoxShadow(
-        color: _neuLightShadow,
-        offset: Offset(-distance, -distance),
-        blurRadius: blur,
+        color: Color(0x33000000),
+        offset: Offset(0, 2),
+        blurRadius: 8,
       ),
     ];
   }
 
-  static List<BoxShadow> neuRecessedShadows() {
-    return [
-      BoxShadow(
-        color: _neuDarkShadow.withOpacity(0.6),
-        offset: const Offset(2.5, 2.5),
-        blurRadius: 5,
-      ),
-      const BoxShadow(
-        color: _neuLightShadow,
-        offset: Offset(-2.5, -2.5),
-        blurRadius: 5,
-      ),
-    ];
-  }
+  static List<BoxShadow> neuRecessedShadows() => const [];
 
   List<Measurement> _measurements = [];
   bool _loading = true;
@@ -611,7 +592,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
     final totalValueUsd = (totalAreaM2 * 120).toStringAsFixed(0);
 
     return Scaffold(
-      backgroundColor: _neuBg,
+      backgroundColor: AppColors.bgDark,
       body: SafeArea(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -669,7 +650,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
         decoration: BoxDecoration(
           color: _neuBg,
           borderRadius: BorderRadius.circular(28),
-          border: Border.all(color: Colors.white, width: 1.5),
+          border: Border.all(color: AppColors.borderDark, width: 1.5),
           boxShadow: neuExtrudedShadows(distance: 3.5, blur: 10),
         ),
         child: Row(
@@ -688,7 +669,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                 decoration: BoxDecoration(
                   color: _neuBg,
                   shape: BoxShape.circle,
-                  border: Border.all(color: Colors.white, width: 1.2),
+                  border: Border.all(color: AppColors.borderDark, width: 1.2),
                   boxShadow: neuExtrudedShadows(distance: 2, blur: 5),
                 ),
                 child: const Icon(
@@ -731,7 +712,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                 decoration: BoxDecoration(
                   color: _neuBg,
                   borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: Colors.white, width: 1.2),
+                  border: Border.all(color: AppColors.borderDark, width: 1.2),
                   boxShadow: neuExtrudedShadows(distance: 2, blur: 5),
                 ),
                 child: const Row(
@@ -768,7 +749,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
         decoration: BoxDecoration(
           color: _neuBg,
           borderRadius: BorderRadius.circular(22),
-          border: Border.all(color: Colors.white, width: 1.5),
+          border: Border.all(color: AppColors.borderDark, width: 1.5),
           boxShadow: neuExtrudedShadows(distance: 3, blur: 8),
         ),
         child: Row(
@@ -926,7 +907,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
               decoration: BoxDecoration(
                 color: _neuBg,
                 borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: Colors.white, width: 1.2),
+                border: Border.all(color: AppColors.borderDark, width: 1.2),
                 boxShadow: neuExtrudedShadows(distance: 2, blur: 5),
               ),
               child: const Row(
@@ -987,7 +968,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
       decoration: BoxDecoration(
         color: _neuBg,
         borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: Colors.white, width: 1.5),
+        border: Border.all(color: AppColors.borderDark, width: 1.5),
         boxShadow: neuExtrudedShadows(distance: 3.5, blur: 10),
       ),
       child: Column(
@@ -1006,7 +987,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                   decoration: BoxDecoration(
                     color: _neuBg,
                     borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: Colors.white, width: 1.5),
+                    border: Border.all(color: AppColors.borderDark, width: 1.5),
                     boxShadow: neuExtrudedShadows(distance: 2.5, blur: 6),
                   ),
                   child: Center(
@@ -1082,7 +1063,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                     decoration: BoxDecoration(
                       color: _neuBg,
                       shape: BoxShape.circle,
-                      border: Border.all(color: Colors.white, width: 1.2),
+                      border: Border.all(color: AppColors.borderDark, width: 1.2),
                       boxShadow: neuExtrudedShadows(distance: 2, blur: 4),
                     ),
                     child: const Icon(
@@ -1193,7 +1174,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                     decoration: BoxDecoration(
                       color: _neuBg,
                       borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: Colors.white, width: 1.2),
+                      border: Border.all(color: AppColors.borderDark, width: 1.2),
                       boxShadow: neuExtrudedShadows(distance: 2, blur: 4),
                     ),
                     child: Row(
@@ -1219,7 +1200,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                     decoration: BoxDecoration(
                       color: _neuBg,
                       shape: BoxShape.circle,
-                      border: Border.all(color: Colors.white, width: 1.2),
+                      border: Border.all(color: AppColors.borderDark, width: 1.2),
                       boxShadow: neuExtrudedShadows(distance: 2, blur: 4),
                     ),
                     child: Icon(Icons.share_rounded, color: _neuCobalt, size: 15),
@@ -1299,7 +1280,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
               decoration: BoxDecoration(
                 color: _neuBg,
                 shape: BoxShape.circle,
-                border: Border.all(color: Colors.white, width: 2.2),
+                border: Border.all(color: AppColors.borderDark, width: 2.2),
                 boxShadow: neuExtrudedShadows(distance: 5, blur: 14),
               ),
               child: const Center(
@@ -1343,7 +1324,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                 decoration: BoxDecoration(
                   color: _neuBg,
                   borderRadius: BorderRadius.circular(18),
-                  border: Border.all(color: Colors.white, width: 1.5),
+                  border: Border.all(color: AppColors.borderDark, width: 1.5),
                   boxShadow: neuExtrudedShadows(distance: 3, blur: 8),
                 ),
                 child: const Row(
